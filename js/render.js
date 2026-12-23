@@ -1,0 +1,127 @@
+// Lapisan diam (tanah, jalan, bangunan) disimpan di kanvas terpisah dan digambar ulang hanya saat
+// ada perubahan atau pindah layar. Tiap frame tinggal menempelnya lalu menggambar mobil.
+const RENDER = (() => {
+  const canvas = document.getElementById('map'), ctx = canvas.getContext('2d');
+  const still = document.createElement('canvas'), sg = still.getContext('2d');
+  const car = document.createElement('canvas');
+  let T = 30, dpr = 1, key = '';
+
+  function resize() {
+    dpr = window.devicePixelRatio || 1;
+    T = Math.min(innerWidth / CFG.VIEW_W, innerHeight / CFG.H);
+    canvas.style.width = `${T * CFG.VIEW_W}px`;
+    canvas.style.height = `${T * CFG.H}px`;
+    canvas.width = still.width = Math.round(T * CFG.VIEW_W * dpr);
+    canvas.height = still.height = Math.round(T * CFG.H * dpr);
+    makeCarSprite();
+    key = '';
+  }
+
+  // kotak biru muda + segitiga putih sebagai depan, menghadap ke kanan
+  function makeCarSprite() {
+    const u = T * dpr, w = u * 0.55, h = u * 0.32;
+    car.width = Math.ceil(w) + 2; car.height = Math.ceil(h) + 2;
+    const g = car.getContext('2d');
+    g.fillStyle = '#22c3ee';
+    g.fillRect(1, 1, w * 0.65, h);
+    g.fillStyle = '#fff';
+    g.beginPath(); g.moveTo(1 + w * 0.65, 1); g.lineTo(1 + w, 1 + h / 2); g.lineTo(1 + w * 0.65, 1 + h); g.fill();
+  }
+
+  function drawStill(s, offset) {
+    const g = sg, u = T * dpr;
+    const sx = (x) => (x - offset) * u, sy = (y) => y * u;
+    const icon = (ch, x, y) => {
+      g.font = `${u * 0.72}px system-ui, sans-serif`;
+      g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.fillText(ch, sx(x) + u / 2, sy(y) + u * 0.54);
+    };
+    g.fillStyle = '#b9d39a'; g.fillRect(0, 0, still.width, still.height);
+    g.strokeStyle = 'rgba(0,0,0,.07)'; g.lineWidth = 1;
+    g.beginPath();
+    for (let x = 0; x <= CFG.VIEW_W; x++) { g.moveTo(x * u, 0); g.lineTo(x * u, still.height); }
+    for (let y = 0; y <= CFG.H; y++) { g.moveTo(0, y * u); g.lineTo(still.width, y * u); }
+    g.stroke();
+    // batas wilayah barat/timur
+    g.fillStyle = 'rgba(0,0,0,.35)'; g.fillRect(sx(CFG.W / 2) - dpr, 0, 2 * dpr, still.height);
+
+    g.fillStyle = '#4a5260';
+    for (let y = 0; y < CFG.H; y++) for (let x = offset; x < offset + CFG.VIEW_W; x++) {
+      if (s.road[SIM.idx(x, y)]) g.fillRect(sx(x), sy(y), Math.ceil(u), Math.ceil(u));
+    }
+    for (const h of s.houseAt.values()) {
+      const [x, y] = SIM.xy(h.i), px = sx(x) + u * 0.12, py = sy(y) + u * 0.12, w = u * 0.76;
+      if (x < offset || x >= offset + CFG.VIEW_W) continue;
+      g.fillStyle = '#111'; g.fillRect(px, py, w, w);
+      g.strokeStyle = s.cities[h.city].color; g.lineWidth = 1.5 * dpr; g.strokeRect(px, py, w, w);
+      g.fillStyle = '#fff'; // titik = level rumah
+      for (let k = 0; k < h.level; k++) g.fillRect(px + u * 0.08 + k * u * 0.18, py + u * 0.1, u * 0.1, u * 0.1);
+      g.fillStyle = h.water > 0 ? '#3b9dff' : '#ef4444'; // batang cadangan air
+      g.fillRect(px + u * 0.08, py + w - u * 0.2, (w - u * 0.16) * (h.water > 0 ? h.water / CFG.HOUSE_CAP : 1), u * 0.1);
+    }
+    g.fillStyle = '#000';
+    for (const t of s.towerAt.values()) {
+      const [x, y] = SIM.xy(t.i), owner = SIM.ownerOf(s, t.i);
+      g.fillStyle = '#fff'; g.fillRect(sx(x), sy(y), u, u);
+      g.strokeStyle = owner ? owner.color : '#8a94a6'; g.lineWidth = 2.5 * dpr; g.strokeRect(sx(x), sy(y), u, u);
+      g.fillStyle = '#000'; icon('💧', x, y);
+    }
+    for (const c of s.cities) {
+      const [x, y] = SIM.xy(c.center);
+      g.fillStyle = c.color; g.fillRect(sx(x), sy(y), u, u);
+      g.fillStyle = '#000'; icon('🏛️', x, y);
+    }
+  }
+
+  function drawCars(s, offset) {
+    const u = T * dpr;
+    for (const t of s.towerAt.values()) for (const c of t.cars) {
+      if (!c.path || c.path.length === 0) continue;
+      const end = c.path.length - 1;
+      const a = Math.min(end, Math.floor(c.pos)), b = Math.min(end, a + 1), f = c.pos - a;
+      let [ax, ay] = SIM.xy(c.path[a]), [bx, by] = SIM.xy(c.path[b]);
+      const x = ax + (bx - ax) * f;
+      if (x < offset - 1 || x > offset + CFG.VIEW_W) continue;
+      // arah hadap: di ujung rute pakai ruas sebelumnya
+      let dx = bx - ax, dy = by - ay;
+      if (!dx && !dy && a > 0) { const [px, py] = SIM.xy(c.path[a - 1]); dx = ax - px; dy = ay - py; }
+      if (c.back) { dx = -dx; dy = -dy; }
+      const ang = Math.atan2(dy, dx), lane = 0.2; // lajur kiri
+      const cx = (x - offset + 0.5 + Math.sin(ang) * lane) * u;
+      const cy = (ay + (by - ay) * f + 0.5 - Math.cos(ang) * lane) * u;
+      ctx.setTransform(Math.cos(ang), Math.sin(ang), -Math.sin(ang), Math.cos(ang), cx, cy);
+      ctx.drawImage(car, -car.width / 2, -car.height / 2);
+    }
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+  }
+
+  function draw(s, offset, hover, tool) {
+    const k = `${s.changed}:${offset}`;
+    if (k !== key) { key = k; drawStill(s, offset); }
+    ctx.drawImage(still, 0, 0);
+    drawCars(s, offset);
+    if (hover !== null) {
+      const u = T * dpr, [x, y] = SIM.xy(hover);
+      ctx.strokeStyle = tool === 'erase' ? '#ef4444' : '#fff'; ctx.lineWidth = 2 * dpr;
+      ctx.strokeRect((x - offset) * u, y * u, u, u);
+    }
+  }
+
+  function drawMini(s, offset) {
+    const mini = document.getElementById('mini'), g = mini.getContext('2d'), k = mini.width / CFG.W;
+    g.fillStyle = '#b9d39a'; g.fillRect(0, 0, mini.width, mini.height);
+    const dot = (i, color) => { const [x, y] = SIM.xy(i); g.fillStyle = color; g.fillRect(x * k, y * k, k, k); };
+    s.road.forEach((r, i) => r && dot(i, '#4a5260'));
+    for (const h of s.houseAt.values()) dot(h.i, s.cities[h.city].color);
+    for (const t of s.towerAt.values()) dot(t.i, '#1d6fd6');
+    g.strokeStyle = '#000'; g.lineWidth = 3; g.strokeRect(offset * k, 1, CFG.VIEW_W * k, mini.height - 2);
+  }
+
+  const tileAt = (e, offset) => {
+    const r = canvas.getBoundingClientRect();
+    const x = Math.floor((e.clientX - r.left) / T), y = Math.floor((e.clientY - r.top) / T);
+    return x >= 0 && y >= 0 && x < CFG.VIEW_W && y < CFG.H ? SIM.idx(x + offset, y) : null;
+  };
+
+  return { canvas, resize, draw, drawMini, tileAt };
+})();

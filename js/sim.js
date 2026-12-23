@@ -1,0 +1,208 @@
+// Simulasi murni (tanpa DOM), supaya bisa diuji dengan Node.
+(function (root) {
+  const CFG = typeof module !== 'undefined' ? require('./config.js') : root.CFG_REF;
+  const { W, H } = CFG;
+  const N = W * H;
+  const idx = (x, y) => y * W + x;
+  const xy = (i) => [i % W, (i / W) | 0];
+
+  function neighbors(i) {
+    const [x, y] = xy(i), out = [];
+    if (y > 0) out.push(i - W);
+    if (x < W - 1) out.push(i + 1);
+    if (y < H - 1) out.push(i + W);
+    if (x > 0) out.push(i - 1);
+    return out;
+  }
+  const dist = (a, b) => Math.hypot(a % W - b % W, ((a / W) | 0) - ((b / W) | 0));
+
+  /** Jarak jalan dari beberapa petak awal ke seluruh petak jalan. */
+  function bfs(s, starts, max = Infinity) {
+    const d = new Int32Array(N).fill(-1), parent = new Int32Array(N).fill(-1), order = [];
+    for (const i of starts) if (s.road[i] && d[i] < 0) { d[i] = 0; order.push(i); }
+    for (let h = 0; h < order.length; h++) {
+      const i = order[h];
+      if (d[i] >= max) continue;
+      for (const n of neighbors(i)) if (s.road[n] && d[n] < 0) { d[n] = d[i] + 1; parent[n] = i; order.push(n); }
+    }
+    return { d, parent, order };
+  }
+
+  const isFree = (s, i) => !s.road[i] && !s.towerAt.has(i) && !s.houseAt.has(i) && !s.cities.some((c) => c.center === i);
+  const nextToRoad = (s, i) => neighbors(i).some((n) => s.road[n]);
+
+  function createState() {
+    const s = {
+      road: new Uint8Array(N), houseAt: new Map(), towerAt: new Map(), cities: [],
+      cash: CFG.START_CASH, day: 0, clock: 0, roadVersion: 1, houseVersion: 1, changed: 1,
+    };
+    [['Barat', '#f97316', 22], ['Timur', '#a855f7', 73]].forEach(([name, color, x], id) => {
+      const y = 14, center = idx(x, y);
+      s.cities.push({ id, name, color, center, level: 0 });
+      for (let k = -3; k <= 3; k++) { s.road[idx(x + k, y + 1)] = 1; s.road[idx(x + 1, y + k)] = 1; }
+      s.road[center] = 0;
+    });
+    return s;
+  }
+
+  function build(s, tool, i) {
+    if (tool === 'road') {
+      if (!isFree(s, i) || s.cash < CFG.COST.road) return false;
+      s.road[i] = 1; s.cash -= CFG.COST.road; s.roadVersion++;
+    } else if (tool === 'tower') {
+      if (!isFree(s, i) || !nextToRoad(s, i) || s.cash < CFG.COST.tower) return false;
+      const t = { i, cars: [], tree: null, key: '' };
+      for (let k = 0; k < CFG.CARS_START; k++) t.cars.push(newCar());
+      s.towerAt.set(i, t); s.cash -= CFG.COST.tower;
+    } else if (tool === 'erase') {
+      if (s.road[i]) { s.road[i] = 0; s.roadVersion++; }
+      else if (s.towerAt.has(i)) { for (const c of s.towerAt.get(i).cars) release(c); s.towerAt.delete(i); }
+      else if (s.houseAt.has(i)) removeHouse(s, i);
+      else return false;
+    } else return false;
+    s.changed++;
+    return true;
+  }
+
+  const newCar = () => ({ path: null, pos: 0, back: false, house: null });
+  function release(car) {
+    if (car.house) car.house.claimed = false;
+    Object.assign(car, newCar());
+  }
+  function buyCar(s, t) {
+    if (t.cars.length >= CFG.CARS_MAX || s.cash < CFG.COST.car) return false;
+    t.cars.push(newCar()); s.cash -= CFG.COST.car; s.changed++;
+    return true;
+  }
+  function removeHouse(s, i) {
+    s.houseAt.get(i).gone = true;
+    s.houseAt.delete(i);
+    s.houseVersion++;
+  }
+
+  /** Rute dan daftar rumah dalam jangkauan; dihitung ulang hanya saat jalan atau rumah berubah. */
+  function refreshTower(s, t) {
+    const key = `${s.roadVersion}:${s.houseVersion}`;
+    if (t.key === key) return;
+    const roadChanged = !t.key.startsWith(`${s.roadVersion}:`);
+    t.key = key;
+    if (roadChanged) {
+      t.tree = bfs(s, neighbors(t.i), CFG.TOWER_RANGE);
+      for (const car of t.cars) release(car);
+    }
+    t.reach = [];
+    for (const h of s.houseAt.values()) {
+      let stop = -1;
+      for (const n of neighbors(h.i)) if (t.tree.d[n] >= 0 && (stop < 0 || t.tree.d[n] < t.tree.d[stop])) stop = n;
+      if (stop >= 0) t.reach.push({ house: h, stop });
+    }
+  }
+
+  function pathTo(tree, stop) {
+    const p = [];
+    for (let i = stop; i >= 0; i = tree.parent[i]) p.push(i);
+    return p.reverse();
+  }
+
+  function dispatch(t, car) {
+    let best = null;
+    for (const r of t.reach) {
+      const h = r.house;
+      if (h.gone || h.claimed || h.water > CFG.HOUSE_CAP - CFG.CAR_LOAD) continue;
+      if (!best || h.water < best.house.water) best = r;
+    }
+    if (!best) return;
+    best.house.claimed = true;
+    car.house = best.house; car.path = pathTo(t.tree, best.stop); car.pos = 0; car.back = false;
+  }
+
+  function moveCars(s, days) {
+    for (const t of s.towerAt.values()) {
+      refreshTower(s, t);
+      for (const car of t.cars) {
+        if (!car.path) { dispatch(t, car); continue; }
+        const end = car.path.length - 1;
+        if (!car.back) {
+          car.pos += CFG.CAR_SPEED * days;
+          if (car.pos >= end) {
+            const h = car.house;
+            if (h && !h.gone) { h.water = Math.min(CFG.HOUSE_CAP, h.water + CFG.CAR_LOAD); h.claimed = false; }
+            car.house = null; car.pos = end; car.back = true; s.changed++;
+          }
+        } else {
+          car.pos -= CFG.CAR_SPEED * days;
+          if (car.pos <= 0) release(car);
+        }
+      }
+    }
+  }
+
+  const housesOf = (s, c) => [...s.houseAt.values()].filter((h) => h.city === c.id);
+
+  /** Rumah baru: tepi jalan yang tersambung ke pusat kota, sedekat mungkin (menyebar radial). */
+  function growHouse(s, c) {
+    const mine = housesOf(s, c);
+    const dry = mine.filter((h) => h.water <= 0).length;
+    if (mine.length >= CFG.GROW_FREE && dry > mine.length * CFG.GROW_MAX_DRY) return false;
+    const tree = bfs(s, neighbors(c.center));
+    let best = -1, bestScore = Infinity;
+    for (const r of tree.order) for (const n of neighbors(r)) {
+      if (!isFree(s, n)) continue;
+      const score = dist(n, c.center) + tree.d[r] * 0.1;
+      if (score < bestScore) { best = n; bestScore = score; }
+    }
+    if (best < 0) return false;
+    s.houseAt.set(best, { i: best, city: c.id, level: 1, water: 10, dry: 0, claimed: false, gone: false });
+    s.houseVersion++;
+    return true;
+  }
+
+  /** Bangunan ikut kota dengan rumah terdekat (bukan pusat kota). */
+  function ownerOf(s, i) {
+    let best = null, bd = CFG.OWNER_RADIUS;
+    for (const h of s.houseAt.values()) { const d = dist(i, h.i); if (d <= bd) { bd = d; best = h; } }
+    return best ? s.cities[best.city] : null;
+  }
+
+  function updateCityLevel(s, c) {
+    const mine = housesOf(s, c), capital = CFG.CITY_LEVELS.length - 1;
+    while (c.level < capital) {
+      const next = CFG.CITY_LEVELS[c.level + 1];
+      if (mine.filter((h) => h.level >= next.level).length < next.houses) break;
+      if (c.level + 1 === capital && s.cities.some((o) => o.level === capital)) break;
+      c.level++;
+    }
+  }
+
+  function monthly(s) {
+    let tax = 0, cars = 0;
+    for (const h of s.houseAt.values()) tax += CFG.TAX[h.level];
+    for (const t of s.towerAt.values()) cars += t.cars.length;
+    const roads = s.road.reduce((a, b) => a + b, 0);
+    s.cash += Math.round(tax - roads * CFG.UPKEEP.road - s.towerAt.size * CFG.UPKEEP.tower - cars * CFG.UPKEEP.car);
+  }
+
+  function newDay(s) {
+    s.day++;
+    for (const h of [...s.houseAt.values()]) {
+      h.water = Math.max(0, h.water - CFG.HOUSE_USE[h.level]);
+      h.dry = h.water > 0 ? 0 : h.dry + 1;
+      if (h.level < 3 && h.water >= CFG.LEVEL_AT[h.level + 1]) h.level++;
+      if (h.dry >= CFG.LEAVE_AFTER) removeHouse(s, h.i);
+    }
+    if (s.day % CFG.GROW_EVERY === 0) for (const c of s.cities) growHouse(s, c);
+    for (const c of s.cities) updateCityLevel(s, c);
+    if (s.day % CFG.MONTH === 0) monthly(s);
+    s.changed++;
+  }
+
+  /** Majukan simulasi sebanyak `days` hari (boleh pecahan). */
+  function update(s, days) {
+    moveCars(s, days);
+    s.clock += days;
+    while (s.clock >= 1) { s.clock -= 1; newDay(s); }
+  }
+
+  const api = { idx, xy, neighbors, createState, build, buyCar, update, newDay, growHouse, ownerOf, housesOf, refreshTower };
+  if (typeof module !== 'undefined') module.exports = api; else root.SIM = api;
+})(this);
