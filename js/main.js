@@ -21,7 +21,7 @@
   };
   function pick(slot) {
     picking = slot;
-    toast(slot === 'from' ? 'Klik gedung asal barang (Esc batal)' : 'Klik Pasar tujuan (Esc batal)');
+    toast(slot === 'from' ? 'Klik gedung asal barang (Esc batal)' : 'Klik gedung tujuan (Esc batal)');
   }
 
   function act(i) {

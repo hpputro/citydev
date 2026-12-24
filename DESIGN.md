@@ -36,8 +36,8 @@ Rumah hanya tumbuh di Tanah. Jalan bisa melewati semua terain; di Perairan jadi 
 Tiap wilayah punya keenam terain; Barat lebih luas hutannya, Timur lebih luas cekungannya.
 
 **Pasar (300):** menyimpan semua barang (kapasitas 10 × level per jenis), mengantar ke rumah; mobil = level,
-jangkauan selalu 5. **Kargo (400):** mobil = level, muatan 4 + level; asal (gedung produksi atau Pasar) dan
-tujuan (Pasar) harus dalam 5 × level petak jalan dari Kargo. Keduanya hanya di Tanah, sampai level 7.
+jangkauan selalu 5. **Kargo (400):** mobil = level, muatan 4 + level; asal dan
+tujuan (gedung produksi atau Pasar; gedung produksi hanya menerima barang yang dihasilkannya) harus dalam 5 × level petak jalan dari Kargo. Keduanya hanya di Tanah, sampai level 7.
 
 | Rumah | Level 1 | Level 2 | Level 3 | Level 4 | Level 5 | Level 6 | Level 7 |
 |---|---|---|---|---|---|---|---|

@@ -223,11 +223,17 @@
     const other = s.towerAt.get(i);
     if (!other || other === t) return 'Pilih gedung lain';
     const kind = kindOf(other);
-    if (slot === 'from' && kind === 'cargo') return 'Asal harus gedung produksi atau Pasar';
-    if (slot === 'to' && kind !== 'market') return 'Tujuan harus Pasar';
+    if (kind === 'cargo') return 'Pilih gedung produksi atau Pasar';
     if (i === t.order[slot === 'from' ? 'to' : 'from']) return 'Asal dan tujuan tidak boleh sama';
+    // gedung produksi hanya menyimpan barangnya sendiri
+    const res = kind === 'producer' ? CFG.BUILDINGS[other.type].res : null;
+    const pair = s.towerAt.get(t.order[slot === 'from' ? 'to' : 'from']);
+    if (res && pair && kindOf(pair) === 'producer' && CFG.BUILDINGS[pair.type].res !== res) {
+      if (slot === 'to') return 'Tujuan harus menyimpan barang yang sama dengan asal';
+      t.order.to = null; // asal diganti barang lain: tujuan lama tidak cocok lagi
+    }
     t.order[slot] = i;
-    if (slot === 'from' && kind === 'producer') t.order.res = CFG.BUILDINGS[other.type].res;
+    if (res) t.order.res = res;
     s.changed++;
     return null;
   }
@@ -241,6 +247,7 @@
     if (!b) return 'tujuan belum dipilih';
     if (!res) return 'barang belum dipilih';
     if (kindOf(a) === 'producer' && CFG.BUILDINGS[a.type].res !== res) return 'asal tidak menghasilkan barang itu';
+    if (kindOf(b) === 'producer' && CFG.BUILDINGS[b.type].res !== res) return 'tujuan tidak menyimpan barang itu';
     if (stopAt(t.tree, from) < 0) return 'asal di luar jangkauan';
     if (stopAt(t.tree, to) < 0) return 'tujuan di luar jangkauan';
     return null;
@@ -251,8 +258,7 @@
     const { from, to, res } = t.order, a = s.towerAt.get(from), b = s.towerAt.get(to);
     const room = spec(b).cap - stockOf(b, res) - (b.incoming[res] || 0);
     const load = round(Math.min(carLoad(t), stockOf(a, res), room));
-    // tunggu sampai muatannya berarti, supaya mobil tidak bolak-balik membawa remah
-    if (load < Math.min(carLoad(t), room) || load <= 0) return;
+    if (load <= 0) return; // asal kosong atau tujuan penuh
     const src = stopAt(t.tree, from), across = bfs(s, [src]), dst = stopAt(across, to);
     if (dst < 0) return;
     if (kindOf(a) === 'market') a.store[res] = round(a.store[res] - load);

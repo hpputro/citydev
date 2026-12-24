@@ -242,10 +242,10 @@ test('kargo membawa air ke pasar, pasar mengantarnya ke rumah yang jauh', () => 
   assert.ok([...s.houseAt.values()].some((h) => h.level === 2 || h.water > 0));
 });
 
-test('kargo: tujuan harus pasar, dan jarak tempuhnya 5 x level', () => {
+test('kargo: tujuan tidak boleh kargo, dan jarak tempuhnya 5 x level', () => {
   const [s, at, get] = logistics();
   const cargo = get('cargo');
-  assert.match(SIM.setOrder(s, cargo, 'to', at.tower), /Pasar/);
+  assert.match(SIM.setOrder(s, cargo, 'to', at.cargo), /gedung lain/);
   SIM.setOrder(s, cargo, 'from', at.tower);
   SIM.setOrder(s, cargo, 'to', at.market);
   SIM.build(s, 'erase', at.market);
@@ -263,4 +263,20 @@ test('pasar: kapasitas 10, satu mobil, jangkauan selalu 5', () => {
   assert.deepEqual([SIM.spec(market).cap, market.cars.length, SIM.range(market)], [10, 1, 5]);
   SIM.upgrade(s, market);
   assert.equal(SIM.range(market), 5);
+});
+
+test('kargo memindahkan air antar Menara Air, tidak ke gedung barang lain', () => {
+  const [s, at, get] = logistics();
+  const cargo = get('cargo'), other = SIM.idx(36, 16), farm = SIM.idx(32, 16);
+  assert.ok(SIM.build(s, 'tower', other));
+  assert.ok(SIM.build(s, 'farm', farm));
+  SIM.setOrder(s, cargo, 'from', at.tower);
+  assert.match(SIM.setOrder(s, cargo, 'to', farm), /barang yang sama/);
+  assert.equal(SIM.setOrder(s, cargo, 'to', other), null);
+  Object.assign(get('tower'), { stock: 3 });
+  s.towerAt.get(other).cars.length = 0; // supaya kiriman tidak langsung dipakai menara tujuan
+  SIM.update(s, 0.01);
+  assert.equal(cargo.cars[0].load, 3); // tidak menunggu sampai muatan penuh
+  run(s, 10);
+  assert.ok(s.towerAt.get(other).stock >= 3);
 });
