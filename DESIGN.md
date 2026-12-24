@@ -57,9 +57,11 @@ Tiap wilayah punya keenam terain; Barat lebih luas hutannya, Timur lebih luas ce
 | 7 Megapolitan | 70 | 35 | 60 rumah, minimal 10 level 6 |
 | 8 Kota Kapital (hanya satu kota) | 80 | 40 | 70 rumah, minimal 10 level 7 |
 
-- Level rumah dan kota tidak turun. Satu mobil membawa 10. Jalan tidak dihitung sebagai bangunan.
+- Level rumah dan kota tidak turun. Kapasitas mobil 5; hanya mengambil sebanyak kekurangan rumah. Jalan tidak dihitung sebagai bangunan.
 - Bangunan tanpa pemilik atau kekurangan pekerja berhenti bekerja.
 - Peta prototipe 96 × 30, dua wilayah, tiga posisi layar.
+
+Konsumsi: tiap 7 hari, tiap barang di rumah berkurang (jumlah penghuni / 10).
 
 ## Menyusul
 

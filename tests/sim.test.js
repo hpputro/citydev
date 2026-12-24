@@ -37,12 +37,12 @@ test('menara harus di tepi jalan, dan tanpa pemilik tidak bekerja', () => {
   assert.equal(t.stock, 0);
 });
 
-test('menara mengisi 1 air per detik, mobil mengantar 10, rumah naik ke level 2', () => {
+test('menara mengisi 1 air per detik, mobil mengantar 5, rumah naik ke level 2', () => {
   const [s, t, west] = withTower();
   assert.equal(t.owner, west);
   run(s, 9);
-  assert.equal(t.stock, 9);
-  run(s, 40);
+  assert.equal(t.stock, 4); // 9 diproduksi, 5 sudah dibawa mobil
+  run(s, 200);
   assert.ok(SIM.housesOf(s, west).some((h) => h.level === 2));
   assert.ok(SIM.housesOf(s, s.cities[1]).every((h) => h.level === 1));
 });
@@ -103,7 +103,7 @@ test('tiap kota punya keenam terain', () => {
 test('sawah mengantar pangan sehingga rumah naik ke level 3', () => {
   const [s, , west] = withTower();
   assert.ok(SIM.build(s, 'farm', SIM.idx(20, 16)));
-  run(s, 140);
+  run(s, 300);
   assert.ok(SIM.housesOf(s, west).some((h) => h.level === 3));
 });
 
@@ -187,4 +187,15 @@ test('enam barang: rumah naik sampai level 7', () => {
   });
   run(s, 600);
   assert.ok(SIM.housesOf(s, s.cities[0]).some((h) => h.level === 7));
+});
+
+test('mobil membawa 5; konsumsi = penghuni/10 tiap 7 hari', () => {
+  const [s, t] = withTower();
+  run(s, 10);
+  assert.ok(t.cars.every((c) => !c.house || c.load <= 5));
+  const h = [...s.houseAt.values()][0];
+  s.towerAt.clear();
+  Object.assign(h, { level: 3, water: 20, food: 10, cloth: 5 });
+  run(s, 7);
+  assert.deepEqual([h.water, h.food, h.cloth], [19.4, 9.4, 4.4]);
 });

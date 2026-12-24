@@ -52,22 +52,7 @@ const RENDER = (() => {
     // batas wilayah barat/timur
     g.fillStyle = 'rgba(0,0,0,.35)'; g.fillRect(sx(CFG.W / 2) - dpr, 0, 2 * dpr, still.height);
 
-    // nama terain di tengah tiap petaknya
-    g.fillStyle = 'rgba(0,0,0,.45)'; g.font = `600 ${u * 0.5}px system-ui, sans-serif`;
-    g.textAlign = 'center'; g.textBaseline = 'middle';
-    s.cities.forEach((c) => {
-      const [cx, cy] = SIM.xy(c.center), out = c.id === 0 ? 1 : -1;
-      for (const [kind, dx, dy] of [...CFG.PATCHES, ...CFG.CITY_PATCHES[c.id]]) {
-        g.fillText(CFG.TERRAIN[SIM.terrainIndex(kind)].name, sx(cx + out * dx) + u / 2, sy(cy + dy) + u / 2);
-      }
-    });
-
-    for (let y = 0; y < CFG.H; y++) for (let x = offset; x < offset + CFG.VIEW_W; x++) {
-      const i = SIM.idx(x, y);
-      if (!s.road[i]) continue;
-      // di perairan jalan digambar sebagai jembatan, airnya masih terlihat di tepi
-      const m = SIM.terrainAt(s, i).id === 'water' ? u * 0.14 : 0;
-      g.fillStyle = '#4a5260';
+    g.fillStyle = '#4a5260';
       g.fillRect(sx(x) + m, sy(y) + m, Math.ceil(u - 2 * m), Math.ceil(u - 2 * m));
     }
     for (const h of s.houseAt.values()) {

@@ -53,7 +53,7 @@ const CFG = {
   },
   RANGE_BASE: 5,           // jangkauan mobil = 5 + level bangunan, dihitung sepanjang jalan
   CAR_SPEED: 8,            // petak per hari (1 hari = 1 detik pada 1×)
-  CAR_LOAD: 10,            // muatan sekali antar
+  CAR_LOAD: 5,             // kapasitas mobil
 
   // menurut level rumah
   HOUSE: [null,
@@ -65,7 +65,9 @@ const CFG = {
     { pop: 12, water: 60, food: 50, cloth: 40, wood: 30, phone: 20, auto: 10 },
     { pop: 14, water: 70, food: 60, cloth: 50, wood: 40, phone: 30, auto: 20 },
   ],
-  USE: 0.1,                // tiap barang terpakai per hari (1 tiap 10 detik)
+  // tiap USE_EVERY hari, tiap barang berkurang (jumlah orang di rumah × USE_PER_POP)
+  USE_EVERY: 7,
+  USE_PER_POP: 0.1,
   // level rumah: barang dan jumlah untuk naik ke level berikutnya
   UPGRADE_AT: { 1: ['water', 10], 2: ['food', 10], 3: ['cloth', 10], 4: ['wood', 10], 5: ['phone', 10], 6: ['auto', 10] },
   LEAVE_AFTER: 60,         // hari tanpa air sebelum penghuni pergi

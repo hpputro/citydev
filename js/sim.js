@@ -28,6 +28,7 @@
     return { d, parent, order };
   }
 
+  const round = (v) => Math.round(v * 10) / 10; // cegah 9,999999
   const isFree = (s, i) => !s.road[i] && !s.towerAt.has(i) && !s.houseAt.has(i) && !s.cities.some((c) => c.center === i);
   const nextToRoad = (s, i) => neighbors(i).some((n) => s.road[n]);
 
@@ -161,23 +162,26 @@
   }
 
   function dispatch(t, car) {
-    if (t.idle || t.stock < CFG.CAR_LOAD) return;
+    if (t.idle) return;
     const res = CFG.BUILDINGS[t.type].res;
     let best = null;
     for (const r of t.reach) {
       const h = r.house;
-      if (h.gone || h.claim[res] || h[res] > CFG.HOUSE[h.level][res] - CFG.CAR_LOAD) continue;
+      if (h.gone || h.claim[res] || h[res] >= CFG.HOUSE[h.level][res]) continue;
       if (!best || h[res] < best.house[res]) best = r;
     }
     if (!best) return;
+    // muatan hanya sebanyak kekurangan rumah, supaya tidak ada yang terbuang
+    const load = Math.min(CFG.CAR_LOAD, round(CFG.HOUSE[best.house.level][res] - best.house[res]));
+    if (t.stock < load) return;
     best.house.claim[res] = true;
-    t.stock -= CFG.CAR_LOAD;
-    Object.assign(car, { house: best.house, res, path: pathTo(t.tree, best.stop), pos: 0, back: false });
+    t.stock = round(t.stock - load);
+    Object.assign(car, { house: best.house, res, load, path: pathTo(t.tree, best.stop), pos: 0, back: false });
   }
 
   // naik level diperiksa saat barang tiba, sebelum sempat terpakai lagi
-  function deliver(h, res) {
-    h[res] = Math.min(CFG.HOUSE[h.level][res], h[res] + CFG.CAR_LOAD);
+  function deliver(h, res, load) {
+    h[res] = Math.min(CFG.HOUSE[h.level][res], round(h[res] + load));
     if (res === 'water') h.dry = 0;
     h.claim[res] = false;
     const [need, amount] = CFG.UPGRADE_AT[h.level] || [];
@@ -194,7 +198,7 @@
           car.pos += CFG.CAR_SPEED * days;
           if (car.pos >= end) {
             const h = car.house;
-            if (h && !h.gone) deliver(h, car.res);
+            if (h && !h.gone) deliver(h, car.res, car.load);
             car.house = null; car.pos = end; car.back = true; s.changed++;
           }
         } else {
@@ -255,9 +259,9 @@
   function newDay(s) {
     s.day++;
     for (const h of [...s.houseAt.values()]) {
-      for (const res in CFG.RES) {
-        h[res] = Math.max(0, h[res] - CFG.USE);
-        if (h[res] < 1e-9) h[res] = 0;
+      if (s.day % CFG.USE_EVERY === 0) {
+        const use = CFG.HOUSE[h.level].pop * CFG.USE_PER_POP;
+        for (const res in CFG.RES) h[res] = Math.max(0, round(h[res] - use));
       }
       h.dry = h.water > 0 ? 0 : h.dry + 1;
       if (h.dry >= CFG.LEAVE_AFTER) removeHouse(s, h.i);
