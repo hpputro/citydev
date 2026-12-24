@@ -54,7 +54,7 @@ const CFG = {
     auto: { name: 'Transportasi', color: '#ef4444' },
   },
   RANGE_BASE: 5,           // jangkauan mobil = 5 + level bangunan, dihitung sepanjang jalan
-  CAR_SPEED: 8,            // petak per hari (1 hari = 1 detik pada 1×)
+  CAR_SPEED: 4,            // petak per hari; 1 petak/detik pada kecepatan 1 (0,25×)
   CAR_LOAD: 5,             // kapasitas mobil
 
   // menurut level rumah
