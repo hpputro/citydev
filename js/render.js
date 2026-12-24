@@ -117,11 +117,18 @@ const RENDER = (() => {
     ctx.setTransform(1, 0, 0, 1, 0, 0);
   }
 
-  function draw(s, offset, hover, tool) {
+  function draw(s, offset, hover, tool, marks = []) {
     const k = `${s.changed}:${offset}`;
     if (k !== key) { key = k; drawStill(s, offset); }
     ctx.drawImage(still, 0, 0);
     drawCars(s, offset);
+    for (const [i, label] of marks) { // asal (A) dan tujuan (T) kargo yang sedang dipilih
+      const u = T * dpr, [x, y] = SIM.xy(i);
+      ctx.strokeStyle = '#e11d48'; ctx.lineWidth = 3 * dpr; ctx.strokeRect((x - offset) * u, y * u, u, u);
+      ctx.fillStyle = '#e11d48'; ctx.fillRect((x - offset) * u, (y - 0.5) * u, u * 0.55, u * 0.5);
+      ctx.fillStyle = '#fff'; ctx.font = `700 ${u * 0.4}px system-ui`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(label, (x - offset + 0.27) * u, (y - 0.25) * u);
+    }
     if (hover !== null) {
       const u = T * dpr, [x, y] = SIM.xy(hover);
       ctx.strokeStyle = tool === 'erase' ? '#ef4444' : '#fff'; ctx.lineWidth = 2 * dpr;
@@ -136,7 +143,7 @@ const RENDER = (() => {
     const dot = (i, color) => { const [x, y] = SIM.xy(i); g.fillStyle = color; g.fillRect(x * k, y * k, k, k); };
     s.road.forEach((r, i) => r && dot(i, '#4a5260'));
     for (const h of s.houseAt.values()) dot(h.i, s.cities[h.city].color);
-    for (const t of s.towerAt.values()) dot(t.i, CFG.RES[CFG.BUILDINGS[t.type].res].color);
+    for (const t of s.towerAt.values()) dot(t.i, (CFG.RES[CFG.BUILDINGS[t.type].res] || { color: '#fff' }).color);
     g.strokeStyle = '#000'; g.lineWidth = 3; g.strokeRect(offset * k, 1, CFG.VIEW_W * k, mini.height - 2);
   }
 

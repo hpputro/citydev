@@ -1,11 +1,11 @@
 (() => {
   const $ = (id) => document.getElementById(id);
   let s = SIM.createState(), offset = 0, tool = 'look', speed = 2, paused = false;
-  let hover = null, dragging = false, selected = null, last = performance.now();
+  let hover = null, dragging = false, selected = null, picking = null, last = performance.now();
   let frames = 0, perfAt = last;
 
   const setTool = (t) => {
-    tool = t; selected = null;
+    tool = t; selected = null; picking = null;
     document.querySelectorAll('[data-tool]').forEach((b) => b.classList.toggle('active', b.dataset.tool === t));
     const building = Boolean(CFG.BUILDINGS[t]);
     $('build').value = building ? t : '';
@@ -13,7 +13,24 @@
   };
   const jump = (to) => { offset = Math.max(0, Math.min(CFG.W - CFG.VIEW_W, to)); hover = null; };
 
+  const nameOf = (i) => {
+    const t = s.towerAt.get(i);
+    if (!t) return 'belum dipilih';
+    const [x, y] = SIM.xy(i);
+    return `${CFG.BUILDINGS[t.type].name} (${x},${y})`;
+  };
+  function pick(slot) {
+    picking = slot;
+    toast(slot === 'from' ? 'Klik gedung asal barang (Esc batal)' : 'Klik Pasar tujuan (Esc batal)');
+  }
+
   function act(i) {
+    if (picking) {
+      const t = s.towerAt.get(selected);
+      const no = t ? SIM.setOrder(s, t, picking, i) : null;
+      if (no) toast(no); else picking = null;
+      return;
+    }
     if (tool === 'look') selected = i;
     else if (!SIM.build(s, tool, i) && CFG.BUILDINGS[tool]) toast(SIM.whyNot(s, tool, i));
   }
@@ -52,6 +69,15 @@
     const r = $('mini').getBoundingClientRect(), x = (e.clientX - r.left) / r.width * CFG.W;
     jump(Math.round((x - CFG.VIEW_W / 2) / CFG.STEP) * CFG.STEP);
   };
+  $('order-from').onclick = () => pick('from');
+  $('order-to').onclick = () => pick('to');
+  $('order-res').innerHTML = '<option value="" disabled>Barang…</option>' +
+    Object.entries(CFG.RES).map(([k, r]) => `<option value="${k}">${r.name}</option>`).join('');
+  $('order-res').onchange = () => {
+    const t = s.towerAt.get(selected);
+    if (t) t.order.res = $('order-res').value;
+    $('order-res').blur();
+  };
   $('upgrade').onclick = () => { const t = s.towerAt.get(selected); if (t) SIM.upgrade(s, t); };
   // fokus tombol dilepas supaya Spasi selalu berarti pause
   document.addEventListener('click', (e) => { if (e.target.tagName === 'BUTTON') e.target.blur(); });
@@ -63,7 +89,10 @@
     else if (k === '-') setSpeed(speed - 1);
     else if (k === '+' || k === '=') setSpeed(speed + 1);
     else if (k === 'h') document.body.classList.toggle('nohud');
-    else if (k.length === 1 && k >= '1' && k <= '9') setTool(['look', 'road', ...Object.keys(CFG.BUILDINGS), 'erase'][k - 1]);
+    else if (k.length === 1 && k >= '1' && k <= '9') setTool(['look', 'road', ...Object.keys(CFG.BUILDINGS).slice(0, 6), 'erase'][k - 1]);
+    else if (k === 'p') setTool('market');
+    else if (k === 'k') setTool('cargo');
+    else if (k === 'escape') picking = null;
   });
   addEventListener('resize', RENDER.resize);
   $('build').innerHTML = '<option value="" disabled>🏗️ Bangun gedung…</option>' +
@@ -86,14 +115,25 @@
     }
     else if (t) {
       SIM.refreshTower(s, t);
-      const spec = SIM.spec(t), def = CFG.BUILDINGS[t.type];
+      const spec = SIM.spec(t), def = CFG.BUILDINGS[t.type], kind = SIM.kindOf(t);
+      const stopped = t.idle || (kind === 'cargo' ? SIM.cargoState(s, t) : null);
+      let detail = '';
+      if (kind === 'producer') detail = `${CFG.RES[def.res].name} ${Math.floor(t.stock)} / ${spec.cap} (+${spec.rate}/detik)<br>Rumah terjangkau ${t.reach.length}`;
+      else if (kind === 'market') detail = Object.entries(CFG.RES).map(([res, r]) => `${r.name} ${Math.floor(SIM.stockOf(t, res))} / ${spec.cap}`).join('<br>') + `<br>Rumah terjangkau ${t.reach.length}`;
       text = `<b>${def.name} level ${t.level}</b><br>Pemilik: ${t.owner ? 'Kota ' + t.owner.name : 'belum ada'}<br>` +
-        `${t.idle ? '⛔ Berhenti: ' + t.idle : '✅ Bekerja'}<br>${CFG.RES[def.res].name} ${Math.floor(t.stock)} / ${spec.cap} (+${spec.rate}/detik)<br>` +
-        `Terain ${SIM.terrainAt(s, t.i).name} · maks. level ${SIM.maxLevel(s, t)}<br>Pekerja ${spec.pop} · Mobil ${t.cars.length} (muatan ${SIM.carLoad(t)})<br>Jangkauan ${SIM.range(t)} petak jalan<br>Rumah terjangkau ${t.reach.length}`;
+        `${stopped ? '⛔ Berhenti: ' + stopped : '✅ Bekerja'}<br>Terain ${SIM.terrainAt(s, t.i).name} · maks. level ${SIM.maxLevel(s, t)}<br>` +
+        `Pekerja ${spec.pop} · Mobil ${t.cars.length} (muatan ${SIM.carLoad(t)})<br>Jangkauan ${SIM.range(t)} petak jalan<br>${detail}`;
     } else if (c) text = `<b>Pusat Kota ${c.name}</b>`;
     else if (!s.road[selected]) text = `<b>${SIM.terrainAt(s, selected).name}</b>`;
     box.hidden = !text;
     $('info-text').innerHTML = text;
+    const cargo = t && SIM.kindOf(t) === 'cargo';
+    $('orders').hidden = !cargo;
+    if (cargo) {
+      $('order-from').textContent = `📥 Ambil dari: ${nameOf(t.order.from)}`;
+      $('order-to').textContent = `📤 Kirim ke: ${nameOf(t.order.to)}`;
+      if (document.activeElement !== $('order-res')) $('order-res').value = t.order.res || '';
+    }
     const upgradable = t && t.level < SIM.maxLevel(s, t);
     $('upgrade').hidden = !upgradable;
     if (upgradable) {
@@ -134,7 +174,9 @@
       const mult = CFG.SPEEDS[speed], steps = Math.ceil(mult);
       for (let k = 0; k < steps; k++) SIM.update(s, dt * mult / steps / CFG.DAY_SECONDS);
     }
-    RENDER.draw(s, offset, hover, tool);
+    const order = s.towerAt.get(selected)?.order;
+    const marks = order ? [[order.from, 'A'], [order.to, 'T']].filter(([i]) => s.towerAt.has(i)) : [];
+    RENDER.draw(s, offset, hover, tool, marks);
     if (now - hudAt > 200) { hudAt = now; hud(); }
     frames++;
     if (now - perfAt >= 1000) {

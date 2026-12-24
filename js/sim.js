@@ -40,7 +40,11 @@
   }
   const terrainAt = (s, i) => CFG.TERRAIN[s.terrain[i]];
   const roadCost = (s, i) => (terrainAt(s, i).id === 'water' ? CFG.COST.bridge : CFG.COST.road);
-  const maxLevel = (s, t) => (terrainAt(s, t.i).id === CFG.BUILDINGS[t.type].terrain ? CFG.BUILDING_MAX.terrain : CFG.BUILDING_MAX.land);
+  // gedung tanpa terain khusus (Pasar, Kargo) tidak dibatasi di Tanah
+  const maxLevel = (s, t) => {
+    const { terrain } = CFG.BUILDINGS[t.type];
+    return !terrain || terrainAt(s, t.i).id === terrain ? CFG.BUILDING_MAX.terrain : CFG.BUILDING_MAX.land;
+  };
 
   function createState() {
     const s = {
@@ -67,7 +71,7 @@
     if (def) {
       const terrain = terrainAt(s, i);
       if (terrain.id !== 'land' && terrain.id !== def.terrain)
-        return `${def.name} hanya bisa di Tanah atau ${CFG.TERRAIN[terrainIndex(def.terrain)].name}`;
+        return `${def.name} hanya bisa di Tanah${def.terrain ? ' atau ' + CFG.TERRAIN[terrainIndex(def.terrain)].name : ''}`;
       if (!nextToRoad(s, i)) return `${def.name} harus di tepi jalan`;
       const c = ownerOf(s, i);
       if (c && buildingsOf(s, c) >= capacity(c).buildings) return `Kapasitas bangunan Kota ${c.name} penuh`;
@@ -80,7 +84,7 @@
     if (tool === 'road') {
       s.road[i] = 1; s.cash -= roadCost(s, i); s.roadVersion++;
     } else if (CFG.BUILDINGS[tool]) {
-      s.towerAt.set(i, { i, type: tool, level: 1, stock: 0, cars: [newCar()], tree: null, key: '', owner: null, idle: null });
+      s.towerAt.set(i, { i, type: tool, level: 1, stock: 0, store: {}, incoming: {}, order: { from: null, to: null, res: null }, cars: [newCar()], tree: null, key: '', owner: null, idle: null });
       s.cash -= CFG.COST[tool];
     } else if (tool === 'erase') {
       if (s.road[i]) { s.road[i] = 0; s.roadVersion++; }
@@ -92,9 +96,13 @@
     return true;
   }
 
-  const newCar = () => ({ path: null, pos: 0, back: false, house: null, res: null });
+  const newCar = () => ({ path: null, pos: 0, back: false, house: null, res: null, to: null, from: null, stage: 0 });
   function release(car) {
     if (car.house) car.house.claim[car.res] = false;
+    if (car.to) { // muatan kargo yang batal sampai dikembalikan ke asalnya
+      car.to.incoming[car.res] = round(car.to.incoming[car.res] - car.load);
+      put(car.from, car.res, car.load);
+    }
     Object.assign(car, newCar());
   }
 
@@ -139,7 +147,18 @@
     s.cities.forEach((c) => { c.working = used[c.id].pop; });
   }
 
-  const range = (t) => CFG.RANGE_BASE + t.level;
+  const kindOf = (t) => CFG.BUILDINGS[t.type].kind || 'producer';
+  const range = (t) => {
+    const def = CFG.BUILDINGS[t.type];
+    return def.range || (def.rangePerLevel ? def.rangePerLevel * t.level : CFG.RANGE_BASE + t.level);
+  };
+
+  // stok: gedung produksi hanya punya satu barang, pasar menyimpan semuanya
+  const stockOf = (t, res) => (kindOf(t) === 'market' ? t.store[res] || 0 : CFG.BUILDINGS[t.type].res === res ? t.stock : 0);
+  function put(t, res, n) {
+    if (kindOf(t) === 'market') t.store[res] = round(Math.min(spec(t).cap, stockOf(t, res) + n));
+    else t.stock = round(Math.min(spec(t).cap, t.stock + n));
+  }
   const carLoad = (t) => CFG.CAR_LOAD_BASE + t.level;
 
   /** Rute dan daftar rumah dalam jangkauan; dihitung ulang hanya saat jalan atau rumah berubah. */
@@ -167,20 +186,95 @@
 
   function dispatch(t, car) {
     if (t.idle) return;
-    const res = CFG.BUILDINGS[t.type].res;
-    let best = null;
-    for (const r of t.reach) {
-      const h = r.house;
-      if (h.gone || h.claim[res] || h[res] >= CFG.HOUSE[h.level][res]) continue;
-      if (!best || h[res] < best.house[res]) best = r;
+    const market = kindOf(t) === 'market';
+    const goods = market ? Object.keys(CFG.RES) : [CFG.BUILDINGS[t.type].res];
+    let best = null, res = null, low = Infinity;
+    for (const g of goods) {
+      if (market && stockOf(t, g) <= 0) continue;
+      for (const r of t.reach) {
+        const h = r.house, cap = CFG.HOUSE[h.level][g];
+        if (h.gone || h.claim[g] || h[g] >= cap) continue;
+        // satu barang: cadangan paling sedikit; pasar membandingkan antar barang lewat persentasenya
+        const score = market ? h[g] / cap : h[g];
+        if (score < low) { best = r; res = g; low = score; }
+      }
     }
     if (!best) return;
     // muatan hanya sebanyak kekurangan rumah, supaya tidak ada yang terbuang
-    const load = Math.min(carLoad(t), round(CFG.HOUSE[best.house.level][res] - best.house[res]));
-    if (t.stock < load) return;
+    let load = Math.min(carLoad(t), round(CFG.HOUSE[best.house.level][res] - best.house[res]));
+    if (market) load = Math.min(load, t.store[res]);
+    else if (t.stock < load) return;
     best.house.claim[res] = true;
-    t.stock = round(t.stock - load);
+    if (market) t.store[res] = round(t.store[res] - load);
+    else t.stock = round(t.stock - load);
     Object.assign(car, { house: best.house, res, load, path: pathTo(t.tree, best.stop), pos: 0, back: false });
+  }
+
+  /** Petak jalan di samping gedung `i` yang paling dekat dalam pohon rute, atau -1. */
+  function stopAt(tree, i) {
+    let stop = -1;
+    for (const n of neighbors(i)) if (tree.d[n] >= 0 && (stop < 0 || tree.d[n] < tree.d[stop])) stop = n;
+    return stop;
+  }
+
+  // ---- kargo: ambil di asal, kirim ke tujuan, pulang ----
+  /** Pasang asal ('from') atau tujuan ('to'). Mengembalikan alasan kalau ditolak. */
+  function setOrder(s, t, slot, i) {
+    const other = s.towerAt.get(i);
+    if (!other || other === t) return 'Pilih gedung lain';
+    const kind = kindOf(other);
+    if (slot === 'from' && kind === 'cargo') return 'Asal harus gedung produksi atau Pasar';
+    if (slot === 'to' && kind !== 'market') return 'Tujuan harus Pasar';
+    if (i === t.order[slot === 'from' ? 'to' : 'from']) return 'Asal dan tujuan tidak boleh sama';
+    t.order[slot] = i;
+    if (slot === 'from' && kind === 'producer') t.order.res = CFG.BUILDINGS[other.type].res;
+    s.changed++;
+    return null;
+  }
+
+  /** Kenapa kargo belum berjalan, atau null. */
+  function cargoState(s, t) {
+    refreshTower(s, t);
+    const { from, to, res } = t.order;
+    const a = s.towerAt.get(from), b = s.towerAt.get(to);
+    if (!a) return 'asal belum dipilih';
+    if (!b) return 'tujuan belum dipilih';
+    if (!res) return 'barang belum dipilih';
+    if (kindOf(a) === 'producer' && CFG.BUILDINGS[a.type].res !== res) return 'asal tidak menghasilkan barang itu';
+    if (stopAt(t.tree, from) < 0) return 'asal di luar jangkauan';
+    if (stopAt(t.tree, to) < 0) return 'tujuan di luar jangkauan';
+    return null;
+  }
+
+  function dispatchCargo(s, t, car) {
+    if (t.idle || cargoState(s, t)) return;
+    const { from, to, res } = t.order, a = s.towerAt.get(from), b = s.towerAt.get(to);
+    const room = spec(b).cap - stockOf(b, res) - (b.incoming[res] || 0);
+    const load = round(Math.min(carLoad(t), stockOf(a, res), room));
+    // tunggu sampai muatannya berarti, supaya mobil tidak bolak-balik membawa remah
+    if (load < Math.min(carLoad(t), room) || load <= 0) return;
+    const src = stopAt(t.tree, from), across = bfs(s, [src]), dst = stopAt(across, to);
+    if (dst < 0) return;
+    if (kindOf(a) === 'market') a.store[res] = round(a.store[res] - load);
+    else a.stock = round(a.stock - load);
+    b.incoming[res] = round((b.incoming[res] || 0) + load);
+    Object.assign(car, { res, load, from: a, to: b, stage: 0, pos: 0, path: pathTo(t.tree, src), next: pathTo(across, dst) });
+  }
+
+  function moveCargo(s, t, car, days) {
+    car.pos += CFG.CAR_SPEED * days;
+    if (car.pos < car.path.length - 1) return;
+    car.pos = 0;
+    if (car.stage === 0) { // muat di asal
+      car.stage = 1; car.path = car.next;
+    } else if (car.stage === 1) { // bongkar di tujuan, lalu pulang
+      car.to.incoming[car.res] = round(car.to.incoming[car.res] - car.load);
+      put(car.to, car.res, car.load);
+      const end = car.path[car.path.length - 1];
+      const home = bfs(s, neighbors(t.i));
+      car.to = null; car.stage = 2; car.path = home.d[end] >= 0 ? pathTo(home, end).reverse() : [end];
+      s.changed++;
+    } else release(car);
   }
 
   /** Barang dan jumlah yang harus dimiliki rumah untuk naik level. */
@@ -199,6 +293,11 @@
     for (const t of s.towerAt.values()) {
       refreshTower(s, t);
       for (const car of t.cars) {
+        if (kindOf(t) === 'cargo') {
+          if (!car.path) dispatchCargo(s, t, car);
+          else moveCargo(s, t, car, days);
+          continue;
+        }
         if (!car.path) { dispatch(t, car); continue; }
         const end = car.path.length - 1;
         if (!car.back) {
@@ -276,8 +375,7 @@
     for (const c of s.cities) updateCityLevel(s, c);
     staff(s);
     for (const t of s.towerAt.values()) {
-      const { cap, rate } = spec(t);
-      if (!t.idle) t.stock = Math.min(cap, t.stock + rate);
+      if (!t.idle && kindOf(t) === 'producer') put(t, CFG.BUILDINGS[t.type].res, spec(t).rate);
     }
     if (s.day % CFG.MONTH === 0) monthly(s);
     s.changed++;
@@ -290,6 +388,6 @@
     while (s.clock >= 1) { s.clock -= 1; newDay(s); }
   }
 
-  const api = { idx, xy, neighbors, needs, terrainAt, terrainIndex, roadCost, maxLevel, createState, build, whyNot, upgrade, upgradeCost, spec, range, carLoad, capacity, population, buildingsOf, staff, update, newDay, growHouse, ownerOf, housesOf, refreshTower };
+  const api = { idx, xy, neighbors, staff, kindOf, stockOf, setOrder, cargoState, needs, terrainAt, terrainIndex, roadCost, maxLevel, createState, build, whyNot, upgrade, upgradeCost, spec, range, carLoad, capacity, population, buildingsOf, staff, update, newDay, growHouse, ownerOf, housesOf, refreshTower };
   if (typeof module !== 'undefined') module.exports = api; else root.SIM = api;
 })(this);

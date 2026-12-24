@@ -3,6 +3,7 @@ const assert = require('node:assert');
 const CFG = require('../js/config.js');
 const SIM = require('../js/sim.js');
 
+const PRODUCERS = Object.keys(CFG.BUILDINGS).filter((type) => !CFG.BUILDINGS[type].kind);
 const run = (s, days) => { for (let k = 0; k < days * 20; k++) SIM.update(s, 0.05); };
 const SPOT = SIM.idx(19, 16);
 const withTower = () => {
@@ -181,7 +182,7 @@ test('enam barang: rumah naik sampai level 7', () => {
   const s = SIM.createState();
   s.cash = 1e6;
   const spots = [[19, 14], [20, 14], [21, 14], [19, 16], [20, 16], [21, 16]];
-  Object.keys(CFG.BUILDINGS).forEach((type, k) => {
+  PRODUCERS.forEach((type, k) => {
     const i = SIM.idx(...spots[k]);
     onTerrain(s, i, type);
     assert.ok(SIM.build(s, type, i));
@@ -206,7 +207,7 @@ test('mobil membawa 4 + level; konsumsi = kapasitas/50 tiap 7 hari', () => {
 test('kapasitas rumah naik 1,75 kali dan pekerja mengikuti harga', () => {
   assert.deepEqual(CFG.CITY_LEVELS.map((l) => l.houses), [10, 18, 31, 54, 94, 164, 287, 503]);
   assert.deepEqual(CFG.CITY_LEVELS.slice(1).map((l) => l.need.houses), [10, 18, 31, 54, 94, 164, 287]);
-  const workers = Object.keys(CFG.BUILDINGS).map((type) => SIM.spec({ type, level: 2 }).pop);
+  const workers = PRODUCERS.map((type) => SIM.spec({ type, level: 2 }).pop);
   assert.deepEqual(workers, [4, 6, 8, 10, 12, 14]);
 });
 
@@ -214,4 +215,52 @@ test('kapasitas kelipatan 10, syarat naik level kelipatan 9', () => {
   assert.deepEqual(CFG.HOUSE.slice(1).map((h) => h.water), [10, 20, 30, 40, 50, 60, 70]);
   assert.deepEqual(SIM.needs({ level: 1 }), [['water', 9]]);
   assert.deepEqual(SIM.needs({ level: 3 }), [['water', 27], ['food', 18], ['cloth', 9]]);
+});
+
+// Menara Air di kiri, lalu jalan lurus ke Kargo dan Pasar; rumah ditaruh di dekat Pasar saja
+const logistics = () => {
+  const s = SIM.createState();
+  s.cash = 1e6;
+  s.terrain.fill(0);
+  for (let x = 26; x <= 44; x++) SIM.build(s, 'road', SIM.idx(x, 15));
+  const at = { tower: SIM.idx(28, 14), cargo: SIM.idx(32, 14), market: SIM.idx(36, 14) };
+  for (const [type, i] of Object.entries(at)) assert.ok(SIM.build(s, type, i));
+  for (let x = 37; x <= 40; x++) s.houseAt.set(SIM.idx(x, 14), { i: SIM.idx(x, 14), city: 0, level: 1, water: 0, food: 0, cloth: 0, wood: 0, phone: 0, auto: 0, dry: 0, claim: {}, gone: false });
+  s.houseVersion++;
+  SIM.staff(s);
+  return [s, at, (k) => s.towerAt.get(at[k])];
+};
+
+test('kargo membawa air ke pasar, pasar mengantarnya ke rumah yang jauh', () => {
+  const [s, at, get] = logistics();
+  const cargo = get('cargo');
+  assert.equal(SIM.setOrder(s, cargo, 'from', at.tower), null);
+  assert.equal(SIM.setOrder(s, cargo, 'to', at.market), null);
+  assert.equal(cargo.order.res, 'water');
+  assert.equal(SIM.cargoState(s, cargo), null);
+  run(s, 90);
+  assert.ok([...s.houseAt.values()].some((h) => h.level === 2 || h.water > 0));
+});
+
+test('kargo: tujuan harus pasar, dan jarak tempuhnya 5 x level', () => {
+  const [s, at, get] = logistics();
+  const cargo = get('cargo');
+  assert.match(SIM.setOrder(s, cargo, 'to', at.tower), /Pasar/);
+  SIM.setOrder(s, cargo, 'from', at.tower);
+  SIM.setOrder(s, cargo, 'to', at.market);
+  SIM.build(s, 'erase', at.market);
+  assert.ok(SIM.build(s, 'market', SIM.idx(43, 14)));
+  SIM.setOrder(s, cargo, 'to', SIM.idx(43, 14));
+  assert.match(SIM.cargoState(s, cargo), /tujuan di luar/);
+  SIM.upgrade(s, cargo); SIM.upgrade(s, cargo);
+  assert.equal(SIM.range(cargo), 15);
+  assert.equal(SIM.cargoState(s, cargo), null);
+});
+
+test('pasar: kapasitas 10, satu mobil, jangkauan selalu 5', () => {
+  const [s, , get] = logistics();
+  const market = get('market');
+  assert.deepEqual([SIM.spec(market).cap, market.cars.length, SIM.range(market)], [10, 1, 5]);
+  SIM.upgrade(s, market);
+  assert.equal(SIM.range(market), 5);
 });

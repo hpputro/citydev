@@ -7,7 +7,7 @@ const CFG = {
   MONTH: 30,
 
   START_CASH: 5000,
-  COST: { road: 10, bridge: 50, tower: 200, farm: 300, weaver: 400, carpenter: 500, phone: 600, auto: 700 },
+  COST: { road: 10, bridge: 50, tower: 200, farm: 300, weaver: 400, carpenter: 500, phone: 600, auto: 700, market: 300, cargo: 400 },
   UPGRADE_FACTOR: 2,       // biaya naik level = 2 × harga level sebelumnya
   UPKEEP: { road: 0.2 },   // per bulan; bangunan tanpa biaya perawatan
   TAX_PER_POP: 1,          // kas masuk per penduduk tiap akhir bulan
@@ -23,6 +23,9 @@ const CFG = {
     carpenter: { terrain: 'forest', name: 'Tukang Kayu', icon: '🪵', res: 'wood', base: { cars: 1, cap: 40, rate: 1 } },
     phone: { terrain: 'mountain', name: 'Pabrik HP', icon: '📱', res: 'phone', base: { cars: 1, cap: 40, rate: 1 } },
     auto: { terrain: 'basin', name: 'Pabrik Mobil', icon: '🚗', res: 'auto', base: { cars: 1, cap: 40, rate: 1 } },
+    // tidak memproduksi; kapasitas pasar berlaku per jenis barang, jangkauannya tetap
+    market: { kind: 'market', name: 'Pasar', icon: '🏪', range: 5, base: { cars: 1, cap: 10 } },
+    cargo: { kind: 'cargo', name: 'Kargo', icon: '🚛', rangePerLevel: 5, base: { cars: 1 } },
   },
   // terain; indeks 0 = Tanah
   TERRAIN: [

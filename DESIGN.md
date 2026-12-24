@@ -35,6 +35,10 @@ Kas bertambah 1 per penduduk tiap akhir bulan.
 Rumah hanya tumbuh di Tanah. Jalan bisa melewati semua terain; di Perairan jadi jembatan (50).
 Tiap wilayah punya keenam terain; Barat lebih luas hutannya, Timur lebih luas cekungannya.
 
+**Pasar (300):** menyimpan semua barang (kapasitas 10 × level per jenis), mengantar ke rumah; mobil = level,
+jangkauan selalu 5. **Kargo (400):** mobil = level, muatan 4 + level; asal (gedung produksi atau Pasar) dan
+tujuan (Pasar) harus dalam 5 × level petak jalan dari Kargo. Keduanya hanya di Tanah, sampai level 7.
+
 | Rumah | Level 1 | Level 2 | Level 3 | Level 4 | Level 5 | Level 6 | Level 7 |
 |---|---|---|---|---|---|---|---|
 | Penduduk | 2 | 4 | 6 | 8 | 10 | 12 | 14 |
@@ -65,7 +69,6 @@ Konsumsi: tiap 7 hari, tiap barang di rumah berkurang sebanyak kapasitasnya / 50
 
 ## Menyusul
 
-Gedung pengantaran/kargo.
 
 Sumber daya tidak merata antarwilayah, industri, bangunan lain, peta 192 × 120, simpan/muat.
 Harga barang tetap; warga belum berpindah antarkota.
