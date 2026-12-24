@@ -182,13 +182,16 @@
     Object.assign(car, { house: best.house, res, load, path: pathTo(t.tree, best.stop), pos: 0, back: false });
   }
 
+  /** Barang dan jumlah yang harus dimiliki rumah untuk naik level. */
+  const needs = (h) => Object.keys(CFG.RES).filter((r) => CFG.HOUSE[h.level][r])
+    .map((r) => [r, round(CFG.HOUSE[h.level][r] * CFG.UPGRADE_RATIO)]);
+
   // naik level diperiksa saat barang tiba, sebelum sempat terpakai lagi
   function deliver(h, res, load) {
     h[res] = Math.min(CFG.HOUSE[h.level][res], round(h[res] + load));
     if (res === 'water') h.dry = 0;
     h.claim[res] = false;
-    const [need, amount] = CFG.UPGRADE_AT[h.level] || [];
-    if (need && h[need] >= amount) h.level++;
+    if (h.level < CFG.HOUSE.length - 1 && needs(h).every(([r, amount]) => h[r] >= amount)) h.level++;
   }
 
   function moveCars(s, days) {
@@ -287,6 +290,6 @@
     while (s.clock >= 1) { s.clock -= 1; newDay(s); }
   }
 
-  const api = { idx, xy, neighbors, terrainAt, terrainIndex, roadCost, maxLevel, createState, build, whyNot, upgrade, upgradeCost, spec, range, capacity, population, buildingsOf, staff, update, newDay, growHouse, ownerOf, housesOf, refreshTower };
+  const api = { idx, xy, neighbors, needs, terrainAt, terrainIndex, roadCost, maxLevel, createState, build, whyNot, upgrade, upgradeCost, spec, range, capacity, population, buildingsOf, staff, update, newDay, growHouse, ownerOf, housesOf, refreshTower };
   if (typeof module !== 'undefined') module.exports = api; else root.SIM = api;
 })(this);

@@ -59,19 +59,19 @@ const CFG = {
 
   // menurut level rumah
   HOUSE: [null,
-    { pop: 2, water: 9, food: 0, cloth: 0, wood: 0, phone: 0, auto: 0 },
-    { pop: 4, water: 18, food: 9, cloth: 0, wood: 0, phone: 0, auto: 0 },
-    { pop: 6, water: 27, food: 18, cloth: 9, wood: 0, phone: 0, auto: 0 },
-    { pop: 8, water: 36, food: 27, cloth: 18, wood: 9, phone: 0, auto: 0 },
-    { pop: 10, water: 45, food: 36, cloth: 27, wood: 18, phone: 9, auto: 0 },
-    { pop: 12, water: 54, food: 45, cloth: 36, wood: 27, phone: 18, auto: 9 },
-    { pop: 14, water: 63, food: 54, cloth: 45, wood: 36, phone: 27, auto: 18 },
+    { pop: 2, water: 10, food: 0, cloth: 0, wood: 0, phone: 0, auto: 0 },
+    { pop: 4, water: 20, food: 10, cloth: 0, wood: 0, phone: 0, auto: 0 },
+    { pop: 6, water: 30, food: 20, cloth: 10, wood: 0, phone: 0, auto: 0 },
+    { pop: 8, water: 40, food: 30, cloth: 20, wood: 10, phone: 0, auto: 0 },
+    { pop: 10, water: 50, food: 40, cloth: 30, wood: 20, phone: 10, auto: 0 },
+    { pop: 12, water: 60, food: 50, cloth: 40, wood: 30, phone: 20, auto: 10 },
+    { pop: 14, water: 70, food: 60, cloth: 50, wood: 40, phone: 30, auto: 20 },
   ],
   // tiap USE_EVERY hari, tiap barang berkurang (jumlah orang di rumah × USE_PER_POP)
   USE_EVERY: 7,
   USE_PER_POP: 0.1,
-  // level rumah: barang dan jumlah untuk naik ke level berikutnya
-  UPGRADE_AT: { 1: ['water', 9], 2: ['food', 9], 3: ['cloth', 9], 4: ['wood', 9], 5: ['phone', 9], 6: ['auto', 9] },
+  // rumah naik level saat SEMUA barangnya mencapai porsi ini dari kapasitas (9, 18, 27, ...)
+  UPGRADE_RATIO: 0.9,
   LEAVE_AFTER: 60,         // hari tanpa air sebelum penghuni pergi
 
   GROW_EVERY: 3,           // hari antar percobaan tumbuh rumah

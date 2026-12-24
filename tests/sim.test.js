@@ -103,7 +103,9 @@ test('tiap kota punya keenam terain', () => {
 test('sawah mengantar pangan sehingga rumah naik ke level 3', () => {
   const [s, , west] = withTower();
   assert.ok(SIM.build(s, 'farm', SIM.idx(20, 16)));
-  run(s, 300);
+  s.cash = 100000;
+  for (const t of s.towerAt.values()) while (SIM.upgrade(s, t));
+  run(s, 600);
   assert.ok(SIM.housesOf(s, west).some((h) => h.level === 3));
 });
 
@@ -143,7 +145,7 @@ test('empat barang: rumah naik sampai level 5 dan kota sampai level 4', () => {
     const t = s.towerAt.get(SIM.idx(19 + k, 16));
     while (t.level < 3) SIM.upgrade(s, t);
   });
-  run(s, 700);
+  run(s, 1500);
   assert.ok(west.level >= 3);
   assert.ok(SIM.housesOf(s, west).some((h) => h.level === 5));
 });
@@ -156,7 +158,7 @@ test('hanya satu kota yang bisa menjadi Kota Kapital', () => {
     // rumah ditaruh langsung: tes ini hanya memeriksa aturan level
     for (let k = 0; k < 287; k++) {
       const i = SIM.idx((c.id ? 50 : 0) + (k % 40), Math.floor(k / 40));
-      s.houseAt.set(i, { i, city: c.id, level: 7, water: 63, food: 0, cloth: 0, wood: 0, dry: 0, claim: {}, gone: false });
+      s.houseAt.set(i, { i, city: c.id, level: 7, water: 70, food: 0, cloth: 0, wood: 0, dry: 0, claim: {}, gone: false });
     }
   }
   SIM.newDay(s);
@@ -205,4 +207,10 @@ test('kapasitas rumah naik 1,75 kali dan pekerja mengikuti harga', () => {
   assert.deepEqual(CFG.CITY_LEVELS.slice(1).map((l) => l.need.houses), [10, 18, 31, 54, 94, 164, 287]);
   const workers = Object.keys(CFG.BUILDINGS).map((type) => SIM.spec({ type, level: 2 }).pop);
   assert.deepEqual(workers, [4, 6, 8, 10, 12, 14]);
+});
+
+test('kapasitas kelipatan 10, syarat naik level kelipatan 9', () => {
+  assert.deepEqual(CFG.HOUSE.slice(1).map((h) => h.water), [10, 20, 30, 40, 50, 60, 70]);
+  assert.deepEqual(SIM.needs({ level: 1 }), [['water', 9]]);
+  assert.deepEqual(SIM.needs({ level: 3 }), [['water', 27], ['food', 18], ['cloth', 9]]);
 });

@@ -78,10 +78,11 @@
     const c = s.cities.find((o) => o.center === selected);
     let text = '';
     if (h) {
-      const cfg = CFG.HOUSE[h.level], up = CFG.UPGRADE_AT[h.level];
+      const cfg = CFG.HOUSE[h.level];
       text = `<b>Rumah level ${h.level}</b><br>Kota ${s.cities[h.city].name}<br>Penduduk ${cfg.pop}` +
         Object.entries(CFG.RES).filter(([res]) => cfg[res]).map(([res, r]) => `<br>${r.name} ${h[res].toFixed(1)} / ${cfg[res]}`).join('') +
-        (up ? `<br>Naik level saat ${CFG.RES[up[0]].name.toLowerCase()} ${up[1]}` : '');
+        (h.level < CFG.HOUSE.length - 1
+          ? `<br>Naik level saat ${SIM.needs(h).map(([r, n]) => `${CFG.RES[r].name.toLowerCase()} ${n}`).join(', ')}` : '');
     }
     else if (t) {
       SIM.refreshTower(s, t);
