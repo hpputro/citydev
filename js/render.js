@@ -52,7 +52,12 @@ const RENDER = (() => {
     // batas wilayah barat/timur
     g.fillStyle = 'rgba(0,0,0,.35)'; g.fillRect(sx(CFG.W / 2) - dpr, 0, 2 * dpr, still.height);
 
-    g.fillStyle = '#4a5260';
+    for (let y = 0; y < CFG.H; y++) for (let x = offset; x < offset + CFG.VIEW_W; x++) {
+      const i = SIM.idx(x, y);
+      if (!s.road[i]) continue;
+      // di perairan jalan digambar sebagai jembatan, airnya masih terlihat di tepi
+      const m = SIM.terrainAt(s, i).id === 'water' ? u * 0.14 : 0;
+      g.fillStyle = '#4a5260';
       g.fillRect(sx(x) + m, sy(y) + m, Math.ceil(u - 2 * m), Math.ceil(u - 2 * m));
     }
     for (const h of s.houseAt.values()) {
