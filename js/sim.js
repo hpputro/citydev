@@ -266,8 +266,7 @@
     s.day++;
     for (const h of [...s.houseAt.values()]) {
       if (s.day % CFG.USE_EVERY === 0) {
-        const use = CFG.HOUSE[h.level].pop * CFG.USE_PER_POP;
-        for (const res in CFG.RES) h[res] = Math.max(0, round(h[res] - use));
+        for (const res in CFG.RES) h[res] = Math.max(0, round(h[res] - CFG.HOUSE[h.level][res] / CFG.USE_DIVISOR));
       }
       h.dry = h.water > 0 ? 0 : h.dry + 1;
       if (h.dry >= CFG.LEAVE_AFTER) removeHouse(s, h.i);

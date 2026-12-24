@@ -61,7 +61,7 @@ Tiap wilayah punya keenam terain; Barat lebih luas hutannya, Timur lebih luas ce
 - Bangunan tanpa pemilik atau kekurangan pekerja berhenti bekerja.
 - Peta prototipe 96 × 30, dua wilayah, tiga posisi layar.
 
-Konsumsi: tiap 7 hari, tiap barang di rumah berkurang (jumlah penghuni / 10).
+Konsumsi: tiap 7 hari, tiap barang di rumah berkurang sebanyak kapasitasnya / 50.
 
 ## Menyusul
 
