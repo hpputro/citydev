@@ -205,7 +205,7 @@
       if (score < bestScore) { best = n; bestScore = score; }
     }
     if (best < 0) return false;
-    s.houseAt.set(best, { i: best, city: c.id, level: 1, water: 0, food: 0, dry: 0, claim: {}, gone: false });
+    s.houseAt.set(best, { i: best, city: c.id, level: 1, water: 0, food: 0, cloth: 0, wood: 0, dry: 0, claim: {}, gone: false });
     s.houseVersion++;
     return true;
   }
@@ -218,10 +218,10 @@
   }
 
   function updateCityLevel(s, c) {
-    const mine = housesOf(s, c), level2 = mine.filter((h) => h.level >= 2).length;
+    const mine = housesOf(s, c);
     while (c.level < CFG.CITY_LEVELS.length - 1) {
       const { need } = CFG.CITY_LEVELS[c.level + 1];
-      if (mine.length < need.houses || level2 < need.level2) break;
+      if (mine.length < need.houses || mine.filter((h) => h.level >= need.level).length < need.count) break;
       c.level++;
     }
   }
@@ -237,7 +237,7 @@
   function newDay(s) {
     s.day++;
     for (const h of [...s.houseAt.values()]) {
-      for (const res of ['water', 'food']) {
+      for (const res in CFG.RES) {
         h[res] = Math.max(0, h[res] - CFG.USE);
         if (h[res] < 1e-9) h[res] = 0;
       }

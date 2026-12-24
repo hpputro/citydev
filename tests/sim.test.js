@@ -97,3 +97,18 @@ test('membongkar jalan tidak meninggalkan rumah terkunci', () => {
   SIM.update(s, 0.001);
   assert.equal([...s.houseAt.values()].filter((h) => h.claim.water).length, t.cars.filter((c) => c.house).length);
 });
+
+test('empat barang: rumah naik sampai level 5 dan kota sampai level 4', () => {
+  const s = SIM.createState();
+  s.cash = 100000;
+  const west = s.cities[0];
+  for (let x = 26; x <= 36; x++) SIM.build(s, 'road', SIM.idx(x, 15));
+  ['tower', 'farm', 'weaver', 'carpenter'].forEach((type, k) => {
+    assert.ok(SIM.build(s, type, SIM.idx(19 + k, 16)));
+    const t = s.towerAt.get(SIM.idx(19 + k, 16));
+    while (t.level < 3) SIM.upgrade(s, t);
+  });
+  run(s, 700);
+  assert.equal(west.level, 3);
+  assert.ok(SIM.housesOf(s, west).some((h) => h.level === 5));
+});

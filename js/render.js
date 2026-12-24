@@ -3,7 +3,7 @@
 const RENDER = (() => {
   const canvas = document.getElementById('map'), ctx = canvas.getContext('2d');
   const still = document.createElement('canvas'), sg = still.getContext('2d');
-  const cars = { water: document.createElement('canvas'), food: document.createElement('canvas') };
+  const cars = Object.fromEntries(Object.keys(CFG.RES).map((k) => [k, document.createElement('canvas')]));
   let T = 30, dpr = 1, key = '';
 
   function resize() {
@@ -17,10 +17,10 @@ const RENDER = (() => {
     key = '';
   }
 
-  // kotak + segitiga putih sebagai depan, menghadap ke kanan; biru = air, kuning = pangan
+  // kotak + segitiga putih sebagai depan, menghadap ke kanan; warna menurut barang
   function makeCarSprite() {
     const u = T * dpr, w = u * 0.55, h = u * 0.32;
-    for (const [res, color] of [['water', '#22c3ee'], ['food', '#facc15']]) {
+    for (const [res, { color }] of Object.entries(CFG.RES)) {
       const car = cars[res];
       car.width = Math.ceil(w) + 2; car.height = Math.ceil(h) + 2;
       const g = car.getContext('2d');
@@ -53,19 +53,21 @@ const RENDER = (() => {
       if (s.road[SIM.idx(x, y)]) g.fillRect(sx(x), sy(y), Math.ceil(u), Math.ceil(u));
     }
     for (const h of s.houseAt.values()) {
-      const [x, y] = SIM.xy(h.i), w = u * [0, 0.52, 0.76, 0.92][h.level];
+      const [x, y] = SIM.xy(h.i), w = u * [0, 0.52, 0.7, 0.8, 0.88, 0.96][h.level];
       const px = sx(x) + (u - w) / 2, py = sy(y) + (u - w) / 2;
       if (x < offset || x >= offset + CFG.VIEW_W) continue;
       g.fillStyle = '#111'; g.fillRect(px, py, w, w);
       g.strokeStyle = s.cities[h.city].color; g.lineWidth = 1.5 * dpr; g.strokeRect(px, py, w, w);
       g.fillStyle = '#fff'; // titik = level rumah
       for (let k = 0; k < h.level; k++) g.fillRect(px + u * 0.06 + k * u * 0.18, py + u * 0.07, u * 0.1, u * 0.1);
-      g.fillStyle = h.water > 0 ? '#3b9dff' : '#ef4444'; // batang cadangan air
-      g.fillRect(px + u * 0.06, py + w - u * 0.17, (w - u * 0.12) * (h.water > 0 ? h.water / CFG.HOUSE[h.level].water : 1), u * 0.1);
-      if (h.level > 1) { // batang cadangan pangan
-        g.fillStyle = '#facc15';
-        g.fillRect(px + u * 0.06, py + w - u * 0.31, (w - u * 0.12) * h.food / CFG.HOUSE[h.level].food, u * 0.1);
-      }
+      // batang cadangan, dari bawah: air, pangan, sandang, papan
+      Object.entries(CFG.RES).forEach(([res, { color }], k) => {
+        const cap = CFG.HOUSE[h.level][res];
+        if (!cap) return;
+        const empty = res === 'water' && h.water <= 0;
+        g.fillStyle = empty ? '#ef4444' : color;
+        g.fillRect(px + u * 0.06, py + w - u * (0.17 + k * 0.14), (w - u * 0.12) * (empty ? 1 : h[res] / cap), u * 0.1);
+      });
     }
     g.fillStyle = '#000';
     for (const t of s.towerAt.values()) {
@@ -124,7 +126,7 @@ const RENDER = (() => {
     const dot = (i, color) => { const [x, y] = SIM.xy(i); g.fillStyle = color; g.fillRect(x * k, y * k, k, k); };
     s.road.forEach((r, i) => r && dot(i, '#4a5260'));
     for (const h of s.houseAt.values()) dot(h.i, s.cities[h.city].color);
-    for (const t of s.towerAt.values()) dot(t.i, t.type === 'farm' ? '#8a6d00' : '#1d6fd6');
+    for (const t of s.towerAt.values()) dot(t.i, CFG.RES[CFG.BUILDINGS[t.type].res].color);
     g.strokeStyle = '#000'; g.lineWidth = 3; g.strokeRect(offset * k, 1, CFG.VIEW_W * k, mini.height - 2);
   }
 

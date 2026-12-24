@@ -7,7 +7,7 @@ const CFG = {
   MONTH: 30,
 
   START_CASH: 5000,
-  COST: { road: 10, tower: 200, farm: 300 },
+  COST: { road: 10, tower: 200, farm: 300, weaver: 400, carpenter: 500 },
   UPGRADE_FACTOR: 2,       // biaya naik level = 2 × harga level sebelumnya
   UPKEEP: { road: 0.2 },   // per bulan; bangunan tanpa biaya perawatan
   TAX_PER_POP: 1,          // kas masuk per penduduk tiap akhir bulan
@@ -17,6 +17,15 @@ const CFG = {
   BUILDINGS: {
     tower: { name: 'Menara Air', icon: '💧', res: 'water', base: { pop: 2, cars: 1, cap: 40, rate: 1 } },
     farm: { name: 'Sawah', icon: '🌾', res: 'food', base: { pop: 2, cars: 1, cap: 40, rate: 1 } },
+    weaver: { name: 'Penenun', icon: '🧵', res: 'cloth', base: { pop: 2, cars: 1, cap: 40, rate: 1 } },
+    carpenter: { name: 'Tukang Kayu', icon: '🪵', res: 'wood', base: { pop: 2, cars: 1, cap: 40, rate: 1 } },
+  },
+  // barang kebutuhan rumah; warna dipakai untuk mobil dan batang cadangan
+  RES: {
+    water: { name: 'Air', color: '#22c3ee' },
+    food: { name: 'Pangan', color: '#facc15' },
+    cloth: { name: 'Sandang', color: '#f472b6' },
+    wood: { name: 'Papan', color: '#c2813a' },
   },
   TOWER_RANGE: 20,         // jangkauan menara, dihitung sepanjang jalan
   CAR_SPEED: 8,            // petak per hari (1 hari = 1 detik pada 1×)
@@ -24,12 +33,15 @@ const CFG = {
 
   // menurut level rumah
   HOUSE: [null,
-    { pop: 2, water: 10, food: 0 },
-    { pop: 4, water: 20, food: 10 },
-    { pop: 6, water: 30, food: 20 }, // nilai sementara
+    { pop: 2, water: 10, food: 0, cloth: 0, wood: 0 },
+    { pop: 4, water: 20, food: 10, cloth: 0, wood: 0 },
+    { pop: 6, water: 30, food: 20, cloth: 10, wood: 0 },
+    { pop: 8, water: 40, food: 30, cloth: 20, wood: 10 },
+    { pop: 10, water: 50, food: 40, cloth: 30, wood: 20 },
   ],
-  USE: 0.1,                // air dan pangan terpakai per hari (1 tiap 10 detik)
-  UPGRADE_AT: { 1: ['water', 10], 2: ['food', 10] }, // level rumah: syarat naik
+  USE: 0.1,                // tiap barang terpakai per hari (1 tiap 10 detik)
+  // level rumah: barang dan jumlah untuk naik ke level berikutnya
+  UPGRADE_AT: { 1: ['water', 10], 2: ['food', 10], 3: ['cloth', 10], 4: ['wood', 10] },
   LEAVE_AFTER: 60,         // hari tanpa air sebelum penghuni pergi
 
   GROW_EVERY: 3,           // hari antar percobaan tumbuh rumah
@@ -41,8 +53,9 @@ const CFG = {
   // kapasitas rumah dan bangunan, serta syarat untuk naik ke level itu
   CITY_LEVELS: [
     { name: 'Desa', houses: 10, buildings: 5 },
-    { name: 'Kota Kecil', houses: 20, buildings: 10, need: { houses: 10, level2: 0 } },
-    { name: 'Kota', houses: 30, buildings: 15, need: { houses: 20, level2: 10 } },
+    { name: 'Kota Kecil', houses: 20, buildings: 10, need: { houses: 10, level: 1, count: 0 } },
+    { name: 'Kota', houses: 30, buildings: 15, need: { houses: 20, level: 2, count: 10 } },
+    { name: 'Metropolitan', houses: 40, buildings: 20, need: { houses: 30, level: 3, count: 10 } },
   ],
   SPEEDS: [0.25, 0.5, 1, 2, 3],  // level kecepatan 1–5
 };

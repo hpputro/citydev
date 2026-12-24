@@ -16,26 +16,29 @@
 
 ## Aturan prototipe
 
-**Menara Air (200) dan Sawah (300)**, level 1–5: pekerja 2 × level, mobil = level, kapasitas 40 × level,
-+level per detik. Biaya naik level dua kali biaya sebelumnya. Bangunan tanpa biaya perawatan; hanya jalan.
-Kas bertambah 1 per penduduk tiap akhir bulan. Aturan Sawah meniru Menara Air (sementara).
+**Bangunan produksi** (level 1–5): Menara Air 200 (air), Sawah 300 (pangan), Penenun 400 (sandang),
+Tukang Kayu 500 (papan). Pekerja 2 × level, mobil = level, kapasitas 40 × level, +level per detik.
+Biaya naik level dua kali biaya sebelumnya. Bangunan tanpa biaya perawatan; hanya jalan.
+Kas bertambah 1 per penduduk tiap akhir bulan.
 
-| Rumah | Level 1 | Level 2 | Level 3 (sementara) |
-|---|---|---|---|
-| Penduduk | 2 | 4 | 6 |
-| Air | 10 | 20 | 30 |
-| Pangan | - | 10 | 20 |
-| Naik level saat | air 10 | pangan 10 | - |
+| Rumah | Level 1 | Level 2 | Level 3 | Level 4 | Level 5 |
+|---|---|---|---|---|---|
+| Penduduk | 2 | 4 | 6 | 8 | 10 |
+| Air | 10 | 20 | 30 | 40 | 50 |
+| Pangan | - | 10 | 20 | 30 | 40 |
+| Sandang | - | - | 10 | 20 | 30 |
+| Papan | - | - | - | 10 | 20 |
+| Naik level saat | air 10 | pangan 10 | sandang 10 | papan 10 | - |
 
 | Balai Kota | Kapasitas rumah | Kapasitas bangunan | Syarat mencapai level ini |
 |---|---|---|---|
 | 1 Desa | 10 | 5 | - |
 | 2 Kota Kecil | 20 | 10 | 10 rumah |
-| 3 Kota | 30 (nilai sementara) | 15 (nilai sementara) | 20 rumah, minimal 10 level 2 |
+| 3 Kota | 30 | 15 | 20 rumah, minimal 10 level 2 |
+| 4 Metropolitan | 40 | 20 | 30 rumah, minimal 10 level 3 |
 
-- Rumah memakai 1 air tiap 10 detik; level rumah dan kota tidak turun.
-- Satu mobil membawa 10 air. Jalan tidak dihitung sebagai bangunan.
-- Menara tanpa pemilik atau kekurangan pekerja berhenti bekerja.
+- Level rumah dan kota tidak turun. Satu mobil membawa 10. Jalan tidak dihitung sebagai bangunan.
+- Bangunan tanpa pemilik atau kekurangan pekerja berhenti bekerja.
 - Peta prototipe 96 × 30, dua wilayah, tiga posisi layar.
 
 ## Menyusul

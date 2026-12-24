@@ -60,7 +60,7 @@
     else if (k === '-') setSpeed(speed - 1);
     else if (k === '+' || k === '=') setSpeed(speed + 1);
     else if (k === 'h') document.body.classList.toggle('nohud');
-    else if ('12345'.includes(k)) setTool(['look', 'road', 'tower', 'farm', 'erase'][k - 1]);
+    else if (k.length === 1 && '1234567'.includes(k)) setTool(['look', 'road', 'tower', 'farm', 'weaver', 'carpenter', 'erase'][k - 1]);
   });
   addEventListener('resize', RENDER.resize);
 
@@ -70,14 +70,17 @@
     const h = s.houseAt.get(selected), t = s.towerAt.get(selected);
     const c = s.cities.find((o) => o.center === selected);
     let text = '';
-    if (h) text = `<b>Rumah level ${h.level}</b><br>Kota ${s.cities[h.city].name}<br>Penduduk ${CFG.HOUSE[h.level].pop}<br>Air ${h.water.toFixed(1)} / ${CFG.HOUSE[h.level].water}` +
-      (h.level > 1 ? `<br>Pangan ${h.food.toFixed(1)} / ${CFG.HOUSE[h.level].food}` : '') +
-      (CFG.UPGRADE_AT[h.level] ? `<br>Naik level saat ${h.level === 1 ? 'air' : 'pangan'} ${CFG.UPGRADE_AT[h.level][1]}` : '');
+    if (h) {
+      const cfg = CFG.HOUSE[h.level], up = CFG.UPGRADE_AT[h.level];
+      text = `<b>Rumah level ${h.level}</b><br>Kota ${s.cities[h.city].name}<br>Penduduk ${cfg.pop}` +
+        Object.entries(CFG.RES).filter(([res]) => cfg[res]).map(([res, r]) => `<br>${r.name} ${h[res].toFixed(1)} / ${cfg[res]}`).join('') +
+        (up ? `<br>Naik level saat ${CFG.RES[up[0]].name.toLowerCase()} ${up[1]}` : '');
+    }
     else if (t) {
       SIM.refreshTower(s, t);
       const spec = SIM.spec(t), def = CFG.BUILDINGS[t.type];
       text = `<b>${def.name} level ${t.level}</b><br>Pemilik: ${t.owner ? 'Kota ' + t.owner.name : 'belum ada'}<br>` +
-        `${t.idle ? '⛔ Berhenti: ' + t.idle : '✅ Bekerja'}<br>${def.res === 'water' ? 'Air' : 'Pangan'} ${Math.floor(t.stock)} / ${spec.cap} (+${spec.rate}/detik)<br>` +
+        `${t.idle ? '⛔ Berhenti: ' + t.idle : '✅ Bekerja'}<br>${CFG.RES[def.res].name} ${Math.floor(t.stock)} / ${spec.cap} (+${spec.rate}/detik)<br>` +
         `Pekerja ${spec.pop} · Mobil ${t.cars.length}<br>Rumah terjangkau ${t.reach.length}`;
     } else if (c) text = `<b>Pusat Kota ${c.name}</b>`;
     box.hidden = !text;
@@ -99,10 +102,13 @@
     $('speed').textContent = `Kecepatan ${speed + 1}`;
     $('cities').innerHTML = s.cities.map((c) => {
       const mine = SIM.housesOf(s, c), cap = SIM.capacity(c), next = CFG.CITY_LEVELS[c.level + 1];
-      const level2 = mine.filter((h) => h.level >= 2).length, pop = SIM.population(s, c);
+      const pop = SIM.population(s, c);
       let goal = '';
-      if (next) goal = ` · naik: ${Math.min(mine.length, next.need.houses)}/${next.need.houses} rumah` +
-        (next.need.level2 ? `, ${Math.min(level2, next.need.level2)}/${next.need.level2} level 2` : '');
+      if (next) {
+        const { houses, level, count } = next.need;
+        goal = ` · naik: ${Math.min(mine.length, houses)}/${houses} rumah` +
+          (count ? `, ${Math.min(mine.filter((h) => h.level >= level).length, count)}/${count} level ${level}` : '');
+      }
       return `<i style="background:${c.color}"></i><b>${c.name}</b> · ${CFG.CITY_LEVELS[c.level].name} (level ${c.level + 1}) · ` +
         `rumah ${mine.length}/${cap.houses} · bangunan ${SIM.buildingsOf(s, c)}/${cap.buildings} · penduduk ${pop} (pekerja ${c.working || 0})${goal}`;
     }).join('<br>');
