@@ -140,6 +140,7 @@
   }
 
   const range = (t) => CFG.RANGE_BASE + t.level;
+  const carLoad = (t) => CFG.CAR_LOAD_BASE + t.level;
 
   /** Rute dan daftar rumah dalam jangkauan; dihitung ulang hanya saat jalan atau rumah berubah. */
   function refreshTower(s, t) {
@@ -175,7 +176,7 @@
     }
     if (!best) return;
     // muatan hanya sebanyak kekurangan rumah, supaya tidak ada yang terbuang
-    const load = Math.min(CFG.CAR_LOAD, round(CFG.HOUSE[best.house.level][res] - best.house[res]));
+    const load = Math.min(carLoad(t), round(CFG.HOUSE[best.house.level][res] - best.house[res]));
     if (t.stock < load) return;
     best.house.claim[res] = true;
     t.stock = round(t.stock - load);
@@ -289,6 +290,6 @@
     while (s.clock >= 1) { s.clock -= 1; newDay(s); }
   }
 
-  const api = { idx, xy, neighbors, needs, terrainAt, terrainIndex, roadCost, maxLevel, createState, build, whyNot, upgrade, upgradeCost, spec, range, capacity, population, buildingsOf, staff, update, newDay, growHouse, ownerOf, housesOf, refreshTower };
+  const api = { idx, xy, neighbors, needs, terrainAt, terrainIndex, roadCost, maxLevel, createState, build, whyNot, upgrade, upgradeCost, spec, range, carLoad, capacity, population, buildingsOf, staff, update, newDay, growHouse, ownerOf, housesOf, refreshTower };
   if (typeof module !== 'undefined') module.exports = api; else root.SIM = api;
 })(this);

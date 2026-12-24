@@ -89,7 +89,7 @@
       const spec = SIM.spec(t), def = CFG.BUILDINGS[t.type];
       text = `<b>${def.name} level ${t.level}</b><br>Pemilik: ${t.owner ? 'Kota ' + t.owner.name : 'belum ada'}<br>` +
         `${t.idle ? '⛔ Berhenti: ' + t.idle : '✅ Bekerja'}<br>${CFG.RES[def.res].name} ${Math.floor(t.stock)} / ${spec.cap} (+${spec.rate}/detik)<br>` +
-        `Terain ${SIM.terrainAt(s, t.i).name} · maks. level ${SIM.maxLevel(s, t)}<br>Pekerja ${spec.pop} · Mobil ${t.cars.length}<br>Jangkauan ${SIM.range(t)} petak jalan<br>Rumah terjangkau ${t.reach.length}`;
+        `Terain ${SIM.terrainAt(s, t.i).name} · maks. level ${SIM.maxLevel(s, t)}<br>Pekerja ${spec.pop} · Mobil ${t.cars.length} (muatan ${SIM.carLoad(t)})<br>Jangkauan ${SIM.range(t)} petak jalan<br>Rumah terjangkau ${t.reach.length}`;
     } else if (c) text = `<b>Pusat Kota ${c.name}</b>`;
     else if (!s.road[selected]) text = `<b>${SIM.terrainAt(s, selected).name}</b>`;
     box.hidden = !text;

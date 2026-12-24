@@ -55,7 +55,7 @@ const CFG = {
   },
   RANGE_BASE: 5,           // jangkauan mobil = 5 + level bangunan, dihitung sepanjang jalan
   CAR_SPEED: 4,            // petak per hari; 1 petak/detik pada kecepatan 1 (0,25×)
-  CAR_LOAD: 5,             // kapasitas mobil
+  CAR_LOAD_BASE: 4,        // kapasitas mobil = 4 + level bangunannya
 
   // menurut level rumah
   HOUSE: [null,
