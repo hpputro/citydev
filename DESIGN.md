@@ -49,13 +49,13 @@ Tiap wilayah punya keenam terain; Barat lebih luas hutannya, Timur lebih luas ce
 | Balai Kota | Kapasitas rumah | Kapasitas bangunan | Syarat mencapai level ini |
 |---|---|---|---|
 | 1 Kampung | 10 | 5 | - |
-| 2 Desa | 20 | 10 | 10 rumah |
-| 3 Distrik | 40 | 15 | 20 rumah, minimal 10 level 2 |
-| 4 Kota Praja | 80 | 20 | 40 rumah, minimal 10 level 3 |
-| 5 Kotamadya | 160 | 25 | 80 rumah, minimal 10 level 4 |
-| 6 Metropolitan | 320 | 30 | 160 rumah, minimal 10 level 5 |
-| 7 Megapolitan | 640 | 35 | 320 rumah, minimal 10 level 6 |
-| 8 Kota Kapital (hanya satu kota) | 1280 | 40 | 640 rumah, minimal 10 level 7 |
+| 2 Desa | 15 | 10 | 10 rumah |
+| 3 Distrik | 23 | 15 | 15 rumah, minimal 10 level 2 |
+| 4 Kota Praja | 34 | 20 | 23 rumah, minimal 10 level 3 |
+| 5 Kotamadya | 51 | 25 | 34 rumah, minimal 10 level 4 |
+| 6 Metropolitan | 76 | 30 | 51 rumah, minimal 10 level 5 |
+| 7 Megapolitan | 114 | 35 | 76 rumah, minimal 10 level 6 |
+| 8 Kota Kapital (hanya satu kota) | 171 | 40 | 114 rumah, minimal 10 level 7 |
 
 - Level rumah dan kota tidak turun. Kapasitas mobil 5; hanya mengambil sebanyak kekurangan rumah. Jalan tidak dihitung sebagai bangunan.
 - Bangunan tanpa pemilik atau kekurangan pekerja berhenti bekerja.
