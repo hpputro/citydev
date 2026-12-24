@@ -56,6 +56,8 @@ const CFG = {
     { name: 'Kota Kecil', houses: 20, buildings: 10, need: { houses: 10, level: 1, count: 0 } },
     { name: 'Kota', houses: 30, buildings: 15, need: { houses: 20, level: 2, count: 10 } },
     { name: 'Metropolitan', houses: 40, buildings: 20, need: { houses: 30, level: 3, count: 10 } },
+    { name: 'Megapolitan', houses: 50, buildings: 25, need: { houses: 40, level: 4, count: 10 } },
+    { name: 'Ibu Kota', houses: 60, buildings: 30, need: { houses: 50, level: 5, count: 10 } }, // hanya satu kota
   ],
   SPEEDS: [0.25, 0.5, 1, 2, 3],  // level kecepatan 1–5
 };

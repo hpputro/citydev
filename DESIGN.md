@@ -36,6 +36,8 @@ Kas bertambah 1 per penduduk tiap akhir bulan.
 | 2 Kota Kecil | 20 | 10 | 10 rumah |
 | 3 Kota | 30 | 15 | 20 rumah, minimal 10 level 2 |
 | 4 Metropolitan | 40 | 20 | 30 rumah, minimal 10 level 3 |
+| 5 Megapolitan | 50 | 25 | 40 rumah, minimal 10 level 4 |
+| 6 Ibu Kota (hanya satu kota) | 60 | 30 | 50 rumah, minimal 10 level 5 |
 
 - Level rumah dan kota tidak turun. Satu mobil membawa 10. Jalan tidak dihitung sebagai bangunan.
 - Bangunan tanpa pemilik atau kekurangan pekerja berhenti bekerja.

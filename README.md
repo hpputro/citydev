@@ -12,7 +12,7 @@ Tambahkan `?uji` di akhir alamat untuk uji performa (peta penuh, ratusan mobil).
 
 | Tombol | Fungsi |
 |---|---|
-| 1–7 | Lihat, Jalan, Menara Air, Sawah, Penenun, Tukang Kayu, Bongkar |
+| 1–7 | Lihat, Jalan, Menara Air, Sawah, Penenun, Tukang Kayu, Bongkar (gedung juga lewat dropdown) |
 | ← → atau A D | Geser setengah layar |
 | Spasi | Pause |
 | − / + | Kecepatan 1–5 (0,25×, 0,5×, 1×, 2×, 3×) |

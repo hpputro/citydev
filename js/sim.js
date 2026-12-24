@@ -220,6 +220,8 @@
   function updateCityLevel(s, c) {
     const mine = housesOf(s, c);
     while (c.level < CFG.CITY_LEVELS.length - 1) {
+      const capital = CFG.CITY_LEVELS.length - 1;
+      if (c.level + 1 === capital && s.cities.some((o) => o.level === capital)) break;
       const { need } = CFG.CITY_LEVELS[c.level + 1];
       if (mine.length < need.houses || mine.filter((h) => h.level >= need.level).length < need.count) break;
       c.level++;

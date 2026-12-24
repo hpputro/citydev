@@ -7,6 +7,9 @@
   const setTool = (t) => {
     tool = t; selected = null;
     document.querySelectorAll('[data-tool]').forEach((b) => b.classList.toggle('active', b.dataset.tool === t));
+    const building = Boolean(CFG.BUILDINGS[t]);
+    $('build').value = building ? t : '';
+    $('build').classList.toggle('active', building);
   };
   const jump = (to) => { offset = Math.max(0, Math.min(CFG.W - CFG.VIEW_W, to)); hover = null; };
 
@@ -63,6 +66,10 @@
     else if (k.length === 1 && '1234567'.includes(k)) setTool(['look', 'road', 'tower', 'farm', 'weaver', 'carpenter', 'erase'][k - 1]);
   });
   addEventListener('resize', RENDER.resize);
+  $('build').innerHTML = '<option value="" disabled>🏗️ Bangun gedung…</option>' +
+    Object.entries(CFG.BUILDINGS).map(([k, b]) => `<option value="${k}">${b.icon} ${b.name} (${CFG.COST[k]})</option>`).join('');
+  // fokus dilepas supaya panah dan Spasi tetap untuk peta
+  $('build').onchange = () => { setTool($('build').value); $('build').blur(); };
 
   function info() {
     const box = $('info');
@@ -96,7 +103,7 @@
   function hud() {
     $('cash').textContent = Math.round(s.cash).toLocaleString('id-ID');
     $('date').textContent = `Bulan ${Math.floor(s.day / CFG.MONTH) + 1}, hari ${s.day % CFG.MONTH + 1}`;
-    for (const k in CFG.COST) $(`c-${k}`).textContent = CFG.COST[k];
+    $('c-road').textContent = CFG.COST.road;
     $('month').textContent = s.lastMonth ? `bulan lalu +${s.lastMonth.tax} penduduk, −${s.lastMonth.roads} jalan` : '';
     $('pause').textContent = paused ? '▶ Lanjut' : '⏸ Pause';
     $('speed').textContent = `Kecepatan ${speed + 1}`;

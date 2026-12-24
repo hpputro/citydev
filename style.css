@@ -7,7 +7,8 @@ body.nohud .hud{display:none;}
 #bar{top:6px;left:50%;transform:translateX(-50%);display:flex;gap:5px;align-items:center;white-space:nowrap;}
 .sep{width:1px;height:20px;background:#34445a;}
 button{background:#1d2a3b;color:inherit;border:1px solid #34445a;border-radius:6px;padding:4px 7px;font:inherit;cursor:pointer;}
-button.active{border-color:#22c3ee;color:#22c3ee;}
+select{background:#1d2a3b;color:#eef2f6;border:1px solid #34445a;border-radius:6px;padding:4px 7px;font:inherit;cursor:pointer;}
+button.active,select.active{border-color:#22c3ee;color:#22c3ee;}
 button:disabled{opacity:.4;cursor:default;}
 small{opacity:.6;}
 #cities{left:6px;bottom:6px;line-height:1.7;}
