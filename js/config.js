@@ -27,7 +27,7 @@ const CFG = {
     cloth: { name: 'Sandang', color: '#f472b6' },
     wood: { name: 'Papan', color: '#c2813a' },
   },
-  TOWER_RANGE: 20,         // jangkauan menara, dihitung sepanjang jalan
+  RANGE_BASE: 5,           // jangkauan mobil = 5 + level bangunan, dihitung sepanjang jalan
   CAR_SPEED: 8,            // petak per hari (1 hari = 1 detik pada 1×)
   CAR_LOAD: 10,            // muatan sekali antar
 

@@ -17,7 +17,8 @@
 ## Aturan prototipe
 
 **Bangunan produksi** (level 1–5): Menara Air 200 (air), Sawah 300 (pangan), Penenun 400 (sandang),
-Tukang Kayu 500 (papan). Pekerja 2 × level, mobil = level, kapasitas 40 × level, +level per detik.
+Tukang Kayu 500 (papan). Pekerja 2 × level, mobil = level, kapasitas 40 × level, +level per detik,
+jangkauan mobil 5 + level petak jalan.
 Biaya naik level dua kali biaya sebelumnya. Bangunan tanpa biaya perawatan; hanya jalan.
 Kas bertambah 1 per penduduk tiap akhir bulan.
 

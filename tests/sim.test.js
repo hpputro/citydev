@@ -127,3 +127,15 @@ test('hanya satu kota yang bisa menjadi Ibu Kota', () => {
   SIM.newDay(s);
   assert.deepEqual(s.cities.map((c) => c.level).sort(), [4, 5]);
 });
+
+test('jangkauan mobil 5 + level, melebar saat naik level', () => {
+  const s = SIM.createState();
+  s.cash = 100000;
+  for (let x = 26; x <= 40; x++) SIM.build(s, 'road', SIM.idx(x, 15));
+  SIM.build(s, 'tower', SPOT);
+  const t = s.towerAt.get(SPOT);
+  const farthest = () => { SIM.refreshTower(s, t); return Math.max(...t.tree.d); };
+  assert.equal(farthest(), 6);
+  SIM.upgrade(s, t);
+  assert.equal(farthest(), 7);
+});

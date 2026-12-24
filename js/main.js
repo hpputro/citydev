@@ -88,7 +88,7 @@
       const spec = SIM.spec(t), def = CFG.BUILDINGS[t.type];
       text = `<b>${def.name} level ${t.level}</b><br>Pemilik: ${t.owner ? 'Kota ' + t.owner.name : 'belum ada'}<br>` +
         `${t.idle ? '⛔ Berhenti: ' + t.idle : '✅ Bekerja'}<br>${CFG.RES[def.res].name} ${Math.floor(t.stock)} / ${spec.cap} (+${spec.rate}/detik)<br>` +
-        `Pekerja ${spec.pop} · Mobil ${t.cars.length}<br>Rumah terjangkau ${t.reach.length}`;
+        `Pekerja ${spec.pop} · Mobil ${t.cars.length}<br>Jangkauan ${SIM.range(t)} petak jalan<br>Rumah terjangkau ${t.reach.length}`;
     } else if (c) text = `<b>Pusat Kota ${c.name}</b>`;
     box.hidden = !text;
     $('info-text').innerHTML = text;

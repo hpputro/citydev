@@ -120,16 +120,17 @@
     s.cities.forEach((c) => { c.working = used[c.id].pop; });
   }
 
+  const range = (t) => CFG.RANGE_BASE + t.level;
+
   /** Rute dan daftar rumah dalam jangkauan; dihitung ulang hanya saat jalan atau rumah berubah. */
   function refreshTower(s, t) {
-    const key = `${s.roadVersion}:${s.houseVersion}`;
+    const key = `${s.roadVersion}:${t.level}:${s.houseVersion}`;
     if (t.key === key) return;
-    const roadChanged = !t.key.startsWith(`${s.roadVersion}:`);
+    const [road, level] = t.key.split(':').map(Number);
     t.key = key;
-    if (roadChanged) {
-      t.tree = bfs(s, neighbors(t.i), CFG.TOWER_RANGE);
-      for (const car of t.cars) release(car);
-    }
+    if (road !== s.roadVersion || level !== t.level) t.tree = bfs(s, neighbors(t.i), range(t));
+    // mobil hanya ditarik kalau jalannya berubah; naik level tidak membatalkan antaran
+    if (road !== s.roadVersion) for (const car of t.cars) release(car);
     t.reach = [];
     for (const h of s.houseAt.values()) {
       let stop = -1;
@@ -264,6 +265,6 @@
     while (s.clock >= 1) { s.clock -= 1; newDay(s); }
   }
 
-  const api = { idx, xy, neighbors, createState, build, whyNot, upgrade, upgradeCost, spec, capacity, population, buildingsOf, staff, update, newDay, growHouse, ownerOf, housesOf, refreshTower };
+  const api = { idx, xy, neighbors, createState, build, whyNot, upgrade, upgradeCost, spec, range, capacity, population, buildingsOf, staff, update, newDay, growHouse, ownerOf, housesOf, refreshTower };
   if (typeof module !== 'undefined') module.exports = api; else root.SIM = api;
 })(this);
