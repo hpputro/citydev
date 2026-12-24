@@ -58,12 +58,14 @@ const CFG = {
 
   // kapasitas rumah dan bangunan, serta syarat untuk naik ke level itu
   CITY_LEVELS: [
-    { name: 'Desa', houses: 10, buildings: 5 },
-    { name: 'Kota Kecil', houses: 20, buildings: 10, need: { houses: 10, level: 1, count: 0 } },
-    { name: 'Kota', houses: 30, buildings: 15, need: { houses: 20, level: 2, count: 10 } },
-    { name: 'Metropolitan', houses: 40, buildings: 20, need: { houses: 30, level: 3, count: 10 } },
-    { name: 'Megapolitan', houses: 50, buildings: 25, need: { houses: 40, level: 4, count: 10 } },
-    { name: 'Ibu Kota', houses: 60, buildings: 30, need: { houses: 50, level: 5, count: 10 } }, // hanya satu kota
+    { name: 'Kampung', houses: 10, buildings: 5 },
+    { name: 'Desa', houses: 20, buildings: 10, need: { houses: 10, level: 1, count: 0 } },
+    { name: 'Distrik', houses: 30, buildings: 15, need: { houses: 20, level: 2, count: 10 } },
+    { name: 'Kota Praja', houses: 40, buildings: 20, need: { houses: 30, level: 3, count: 10 } },
+    { name: 'Kotamadya', houses: 50, buildings: 25, need: { houses: 40, level: 4, count: 10 } },
+    { name: 'Metropolitan', houses: 60, buildings: 30, need: { houses: 50, level: 5, count: 10 } },
+    { name: 'Megapolitan', houses: 70, buildings: 35, need: { houses: 60, level: 6, count: 10 } },
+    { name: 'Kota Kapital', houses: 80, buildings: 40, need: { houses: 70, level: 7, count: 10 } }, // hanya satu kota
   ],
   SPEEDS: [0.25, 0.5, 1, 2, 3],  // level kecepatan 1–5
 };

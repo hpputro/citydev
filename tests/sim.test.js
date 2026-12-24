@@ -113,19 +113,19 @@ test('empat barang: rumah naik sampai level 5 dan kota sampai level 4', () => {
   assert.ok(SIM.housesOf(s, west).some((h) => h.level === 5));
 });
 
-test('hanya satu kota yang bisa menjadi Ibu Kota', () => {
+test('hanya satu kota yang bisa menjadi Kota Kapital', () => {
   const s = SIM.createState();
   for (const c of s.cities) {
-    c.level = 4;
-    c.override = { houses: 60, buildings: 30 };
+    c.level = 6;
+    c.override = { houses: 80, buildings: 40 };
     // rumah ditaruh langsung: tes ini hanya memeriksa aturan level
-    for (let k = 0; k < 50; k++) {
+    for (let k = 0; k < 70; k++) {
       const i = SIM.idx((c.id ? 50 : 0) + (k % 40), Math.floor(k / 40));
-      s.houseAt.set(i, { i, city: c.id, level: 5, water: 50, food: 0, cloth: 0, wood: 0, dry: 0, claim: {}, gone: false });
+      s.houseAt.set(i, { i, city: c.id, level: 7, water: 70, food: 0, cloth: 0, wood: 0, dry: 0, claim: {}, gone: false });
     }
   }
   SIM.newDay(s);
-  assert.deepEqual(s.cities.map((c) => c.level).sort(), [4, 5]);
+  assert.deepEqual(s.cities.map((c) => c.level).sort(), [6, 7]);
 });
 
 test('jangkauan mobil 5 + level, melebar saat naik level', () => {
