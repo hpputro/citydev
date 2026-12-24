@@ -54,13 +54,15 @@ test('kota mencapai level 3 dengan menara yang cukup', () => {
   assert.equal(west.level, 2);
 });
 
-test('upgrade menara: biaya 2x, dua mobil, kapasitas 80', () => {
+test('menara naik sampai level 5, biaya berlipat 2', () => {
   const [s, t] = withTower();
-  const cash = s.cash;
-  assert.ok(SIM.upgradeTower(s, t));
-  assert.equal(cash - s.cash, CFG.COST.tower * 2);
-  assert.equal(t.cars.length, 2);
-  assert.equal(SIM.upgradeTower(s, t), false);
+  s.cash = 100000;
+  const paid = [];
+  for (let cash = s.cash; SIM.upgradeTower(s, t); cash = s.cash) paid.push(cash - s.cash);
+  assert.deepEqual(paid, [1000, 2000, 4000, 8000]);
+  assert.equal(t.level, 5);
+  assert.equal(t.cars.length, 5);
+  assert.deepEqual(SIM.towerSpec(5), { pop: 10, cars: 5, cap: 200, rate: 5, upkeep: 100 });
 });
 
 test('kapasitas bangunan kota dibatasi', () => {

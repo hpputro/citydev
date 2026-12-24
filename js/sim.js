@@ -81,12 +81,14 @@
     Object.assign(car, newCar());
   }
 
-  const upgradeCost = () => CFG.COST.tower * CFG.UPGRADE_FACTOR;
+  const towerSpec = (level) => Object.fromEntries(Object.entries(CFG.TOWER).map(([k, v]) => [k, v * level]));
+  // 500 (bangun), lalu 1.000, 2.000, 4.000, 8.000
+  const upgradeCost = (t) => CFG.COST.tower * CFG.UPGRADE_FACTOR ** t.level;
   function upgradeTower(s, t) {
-    if (t.level >= CFG.TOWER.length - 1 || s.cash < upgradeCost()) return false;
-    s.cash -= upgradeCost();
+    if (t.level >= CFG.TOWER_MAX || s.cash < upgradeCost(t)) return false;
+    s.cash -= upgradeCost(t);
     t.level++;
-    while (t.cars.length < CFG.TOWER[t.level].cars) t.cars.push(newCar());
+    while (t.cars.length < towerSpec(t.level).cars) t.cars.push(newCar());
     staff(s);
     s.changed++;
     return true;
@@ -107,7 +109,7 @@
     const used = s.cities.map(() => ({ pop: 0, n: 0 }));
     const pops = s.cities.map((c) => population(s, c));
     for (const t of s.towerAt.values()) {
-      const c = ownerOf(s, t.i), need = CFG.TOWER[t.level].pop;
+      const c = ownerOf(s, t.i), need = towerSpec(t.level).pop;
       t.owner = c;
       if (!c) t.idle = 'belum ada pemilik';
       else if (++used[c.id].n > capacity(c).buildings) t.idle = 'kapasitas bangunan kota penuh';
@@ -223,7 +225,7 @@
   function monthly(s) {
     let tax = 0, towers = 0;
     for (const h of s.houseAt.values()) tax += CFG.TAX[h.level];
-    for (const t of s.towerAt.values()) towers += CFG.TOWER[t.level].upkeep;
+    for (const t of s.towerAt.values()) towers += towerSpec(t.level).upkeep;
     const roads = s.road.reduce((a, b) => a + b, 0);
     s.cash += Math.round(tax - roads * CFG.UPKEEP.road - towers);
   }
@@ -240,7 +242,7 @@
     for (const c of s.cities) updateCityLevel(s, c);
     staff(s);
     for (const t of s.towerAt.values()) {
-      const spec = CFG.TOWER[t.level];
+      const spec = towerSpec(t.level);
       if (!t.idle) t.water = Math.min(spec.cap, t.water + spec.rate);
     }
     if (s.day % CFG.MONTH === 0) monthly(s);
@@ -254,6 +256,6 @@
     while (s.clock >= 1) { s.clock -= 1; newDay(s); }
   }
 
-  const api = { idx, xy, neighbors, createState, build, whyNot, upgradeTower, upgradeCost, capacity, population, buildingsOf, staff, update, newDay, growHouse, ownerOf, housesOf, refreshTower };
+  const api = { idx, xy, neighbors, createState, build, whyNot, upgradeTower, upgradeCost, towerSpec, capacity, population, buildingsOf, staff, update, newDay, growHouse, ownerOf, housesOf, refreshTower };
   if (typeof module !== 'undefined') module.exports = api; else root.SIM = api;
 })(this);

@@ -8,15 +8,13 @@ const CFG = {
 
   START_CASH: 5000,
   COST: { road: 10, tower: 500 },
-  UPGRADE_FACTOR: 2,       // biaya naik level menara = 2 × harga menara
+  UPGRADE_FACTOR: 2,       // biaya naik level = 2 × harga level sebelumnya
   UPKEEP: { road: 0.2 },   // per bulan
   TAX: [0, 2, 4],          // per rumah per bulan, menurut level rumah
 
-  // menurut level Menara Air (indeks 0 tidak dipakai)
-  TOWER: [null,
-    { pop: 1, cars: 1, cap: 40, rate: 1, upkeep: 20 },
-    { pop: 2, cars: 2, cap: 80, rate: 2, upkeep: 40 },
-  ],
+  // Menara Air: semua angka dikalikan level
+  TOWER_MAX: 5,
+  TOWER: { pop: 2, cars: 1, cap: 40, rate: 1, upkeep: 20 },
   TOWER_RANGE: 20,         // jangkauan menara, dihitung sepanjang jalan
   CAR_SPEED: 8,            // petak per hari (1 hari = 1 detik pada 1×)
   CAR_LOAD: 10,            // air per sekali antar

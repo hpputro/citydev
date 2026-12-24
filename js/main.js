@@ -74,18 +74,18 @@
       (h.level === 1 ? `<br>Naik level saat air ${CFG.UPGRADE_AT}` : '');
     else if (t) {
       SIM.refreshTower(s, t);
-      const spec = CFG.TOWER[t.level];
+      const spec = SIM.towerSpec(t.level);
       text = `<b>Menara Air level ${t.level}</b><br>Pemilik: ${t.owner ? 'Kota ' + t.owner.name : 'belum ada'}<br>` +
         `${t.idle ? '⛔ Berhenti: ' + t.idle : '✅ Bekerja'}<br>Air ${Math.floor(t.water)} / ${spec.cap} (+${spec.rate}/detik)<br>` +
         `Pekerja ${spec.pop} · Mobil ${t.cars.length}<br>Rumah terjangkau ${t.reach.length}`;
     } else if (c) text = `<b>Pusat Kota ${c.name}</b>`;
     box.hidden = !text;
     $('info-text').innerHTML = text;
-    const upgradable = t && t.level < CFG.TOWER.length - 1;
+    const upgradable = t && t.level < CFG.TOWER_MAX;
     $('upgrade').hidden = !upgradable;
     if (upgradable) {
-      $('upgrade').textContent = `⬆ Naik level (${SIM.upgradeCost()})`;
-      $('upgrade').disabled = s.cash < SIM.upgradeCost();
+      $('upgrade').textContent = `⬆ Naik level (${SIM.upgradeCost(t).toLocaleString('id-ID')})`;
+      $('upgrade').disabled = s.cash < SIM.upgradeCost(t);
     }
   }
 

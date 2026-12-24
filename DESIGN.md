@@ -16,9 +16,11 @@
 
 ## Aturan prototipe
 
+**Menara Air** (level 1–5): pekerja 2 × level, mobil = level, kapasitas 40 × level, +level air/detik,
+perawatan 20 × level per bulan. Biaya bangun 500; naik level 1.000, 2.000, 4.000, 8.000.
+
 | | Level 1 | Level 2 |
 |---|---|---|
-| Menara Air | 1 pekerja, 1 mobil, kapasitas 40, +1/detik | 2 pekerja, 2 mobil, kapasitas 80, +2/detik; naik manual, biaya 2× harga |
 | Rumah | 2 penduduk, air 10; naik saat air 10 | 4 penduduk, air 20 (pangan 10 menyusul) |
 
 | Balai Kota | Kapasitas rumah | Kapasitas bangunan | Syarat mencapai level ini |
