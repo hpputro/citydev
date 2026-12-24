@@ -50,21 +50,24 @@ const RENDER = (() => {
       if (s.road[SIM.idx(x, y)]) g.fillRect(sx(x), sy(y), Math.ceil(u), Math.ceil(u));
     }
     for (const h of s.houseAt.values()) {
-      const [x, y] = SIM.xy(h.i), px = sx(x) + u * 0.12, py = sy(y) + u * 0.12, w = u * 0.76;
+      const [x, y] = SIM.xy(h.i), w = u * (h.level === 1 ? 0.52 : 0.76);
+      const px = sx(x) + (u - w) / 2, py = sy(y) + (u - w) / 2;
       if (x < offset || x >= offset + CFG.VIEW_W) continue;
       g.fillStyle = '#111'; g.fillRect(px, py, w, w);
       g.strokeStyle = s.cities[h.city].color; g.lineWidth = 1.5 * dpr; g.strokeRect(px, py, w, w);
       g.fillStyle = '#fff'; // titik = level rumah
-      for (let k = 0; k < h.level; k++) g.fillRect(px + u * 0.08 + k * u * 0.18, py + u * 0.1, u * 0.1, u * 0.1);
+      for (let k = 0; k < h.level; k++) g.fillRect(px + u * 0.06 + k * u * 0.18, py + u * 0.07, u * 0.1, u * 0.1);
       g.fillStyle = h.water > 0 ? '#3b9dff' : '#ef4444'; // batang cadangan air
-      g.fillRect(px + u * 0.08, py + w - u * 0.2, (w - u * 0.16) * (h.water > 0 ? h.water / CFG.HOUSE_CAP : 1), u * 0.1);
+      g.fillRect(px + u * 0.06, py + w - u * 0.17, (w - u * 0.12) * (h.water > 0 ? h.water / CFG.HOUSE[h.level].water : 1), u * 0.1);
     }
     g.fillStyle = '#000';
     for (const t of s.towerAt.values()) {
-      const [x, y] = SIM.xy(t.i), owner = SIM.ownerOf(s, t.i);
+      const [x, y] = SIM.xy(t.i), owner = t.owner;
       g.fillStyle = '#fff'; g.fillRect(sx(x), sy(y), u, u);
       g.strokeStyle = owner ? owner.color : '#8a94a6'; g.lineWidth = 2.5 * dpr; g.strokeRect(sx(x), sy(y), u, u);
       g.fillStyle = '#000'; icon('💧', x, y);
+      if (t.level > 1) { g.fillStyle = '#1d6fd6'; g.font = `700 ${u * 0.36}px system-ui`; g.fillText(t.level, sx(x) + u * 0.82, sy(y) + u * 0.78); }
+      if (t.idle) { g.fillStyle = 'rgba(70,70,70,.55)'; g.fillRect(sx(x), sy(y), u, u); }
     }
     for (const c of s.cities) {
       const [x, y] = SIM.xy(c.center);

@@ -14,11 +14,23 @@
 - **Level kota:** Desa → Kota Kecil → Kota → Metropolitan → Ibu Kota (hanya satu), ditentukan jumlah rumah pada level tertentu.
 - **Tidak ada** panel peringatan.
 
-## Prototipe 1
+## Aturan prototipe
 
-Peta 96 × 30 dengan dua wilayah (Barat dan Timur), tiga posisi layar (kiri, tengah, kanan).
-Isi: jalan, Menara Air, rumah level 1–3, mobil air, pajak dan biaya perawatan.
-Angka penyetelan ada di `js/config.js` dan masih nilai awal.
+| | Level 1 | Level 2 |
+|---|---|---|
+| Menara Air | 1 pekerja, 1 mobil, kapasitas 40, +1/detik | 2 pekerja, 2 mobil, kapasitas 80, +2/detik; naik manual, biaya 2× harga |
+| Rumah | 2 penduduk, air 10; naik saat air 10 | 4 penduduk, air 20 (pangan 10 menyusul) |
+
+| Balai Kota | Kapasitas rumah | Kapasitas bangunan | Syarat mencapai level ini |
+|---|---|---|---|
+| 1 Desa | 10 | 5 | - |
+| 2 Kota Kecil | 20 | 10 | 10 rumah |
+| 3 Kota | 30 (nilai sementara) | 15 (nilai sementara) | 20 rumah, minimal 10 level 2 |
+
+- Rumah memakai 1 air tiap 10 detik; level rumah dan kota tidak turun.
+- Satu mobil membawa 10 air. Jalan tidak dihitung sebagai bangunan.
+- Menara tanpa pemilik atau kekurangan pekerja berhenti bekerja.
+- Peta prototipe 96 × 30, dua wilayah, tiga posisi layar.
 
 ## Menyusul
 

@@ -1,6 +1,6 @@
 (() => {
   const $ = (id) => document.getElementById(id);
-  let s = SIM.createState(), offset = 0, tool = 'look', speed = 1, paused = false;
+  let s = SIM.createState(), offset = 0, tool = 'look', speed = 2, paused = false;
   let hover = null, dragging = false, selected = null, last = performance.now();
   let frames = 0, perfAt = last;
 
@@ -12,8 +12,17 @@
 
   function act(i) {
     if (tool === 'look') selected = i;
-    else SIM.build(s, tool, i);
+    else if (!SIM.build(s, tool, i) && tool === 'tower') toast(SIM.whyNot(s, tool, i));
   }
+
+  let toastTimer;
+  function toast(text) {
+    $('toast').textContent = text; $('toast').hidden = false;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => { $('toast').hidden = true; }, 2000);
+  }
+
+  const setSpeed = (v) => { speed = Math.max(0, Math.min(CFG.SPEEDS.length - 1, v)); };
 
   RENDER.canvas.addEventListener('pointerdown', (e) => {
     const i = RENDER.tileAt(e, offset);
@@ -31,7 +40,8 @@
 
   document.querySelectorAll('[data-tool]').forEach((b) => { b.onclick = () => setTool(b.dataset.tool); });
   $('pause').onclick = () => { paused = !paused; };
-  $('speed').onclick = () => { speed = speed === 1 ? 3 : 1; };
+  $('slower').onclick = () => setSpeed(speed - 1);
+  $('faster').onclick = () => setSpeed(speed + 1);
   $('full').onclick = () => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen());
   $('left').onclick = () => jump(offset - CFG.STEP);
   $('right').onclick = () => jump(offset + CFG.STEP);
@@ -39,7 +49,7 @@
     const r = $('mini').getBoundingClientRect(), x = (e.clientX - r.left) / r.width * CFG.W;
     jump(Math.round((x - CFG.VIEW_W / 2) / CFG.STEP) * CFG.STEP);
   };
-  $('buy-car').onclick = () => { const t = s.towerAt.get(selected); if (t) SIM.buyCar(s, t); };
+  $('upgrade').onclick = () => { const t = s.towerAt.get(selected); if (t) SIM.upgradeTower(s, t); };
   // fokus tombol dilepas supaya Spasi selalu berarti pause
   document.addEventListener('click', (e) => { if (e.target.tagName === 'BUTTON') e.target.blur(); });
   addEventListener('keydown', (e) => {
@@ -47,6 +57,8 @@
     if (k === 'arrowleft' || k === 'a') jump(offset - CFG.STEP);
     else if (k === 'arrowright' || k === 'd') jump(offset + CFG.STEP);
     else if (k === ' ') { e.preventDefault(); paused = !paused; }
+    else if (k === '-') setSpeed(speed - 1);
+    else if (k === '+' || k === '=') setSpeed(speed + 1);
     else if (k === 'h') document.body.classList.toggle('nohud');
     else if ('1234'.includes(k)) setTool(['look', 'road', 'tower', 'erase'][k - 1]);
   });
@@ -58,19 +70,22 @@
     const h = s.houseAt.get(selected), t = s.towerAt.get(selected);
     const c = s.cities.find((o) => o.center === selected);
     let text = '';
-    if (h) text = `<b>Rumah level ${h.level}</b><br>Kota ${s.cities[h.city].name}<br>Air ${h.water.toFixed(1)} / ${CFG.HOUSE_CAP}` +
-      (h.level < 3 ? `<br>Naik level pada ${CFG.LEVEL_AT[h.level + 1]}` : '');
+    if (h) text = `<b>Rumah level ${h.level}</b><br>Kota ${s.cities[h.city].name}<br>Penduduk ${CFG.HOUSE[h.level].pop}<br>Air ${h.water.toFixed(1)} / ${CFG.HOUSE[h.level].water}` +
+      (h.level === 1 ? `<br>Naik level saat air ${CFG.UPGRADE_AT}` : '');
     else if (t) {
       SIM.refreshTower(s, t);
-      const owner = SIM.ownerOf(s, t.i);
-      text = `<b>Menara Air</b><br>Pemilik: ${owner ? 'Kota ' + owner.name : 'belum ada'}<br>Mobil ${t.cars.length} / ${CFG.CARS_MAX}<br>Rumah terjangkau ${t.reach.length}`;
+      const spec = CFG.TOWER[t.level];
+      text = `<b>Menara Air level ${t.level}</b><br>Pemilik: ${t.owner ? 'Kota ' + t.owner.name : 'belum ada'}<br>` +
+        `${t.idle ? '⛔ Berhenti: ' + t.idle : '✅ Bekerja'}<br>Air ${Math.floor(t.water)} / ${spec.cap} (+${spec.rate}/detik)<br>` +
+        `Pekerja ${spec.pop} · Mobil ${t.cars.length}<br>Rumah terjangkau ${t.reach.length}`;
     } else if (c) text = `<b>Pusat Kota ${c.name}</b>`;
     box.hidden = !text;
     $('info-text').innerHTML = text;
-    $('buy-car').hidden = !t;
-    if (t) {
-      $('buy-car').textContent = `+ Mobil (${CFG.COST.car})`;
-      $('buy-car').disabled = t.cars.length >= CFG.CARS_MAX || s.cash < CFG.COST.car;
+    const upgradable = t && t.level < CFG.TOWER.length - 1;
+    $('upgrade').hidden = !upgradable;
+    if (upgradable) {
+      $('upgrade').textContent = `⬆ Naik level (${SIM.upgradeCost()})`;
+      $('upgrade').disabled = s.cash < SIM.upgradeCost();
     }
   }
 
@@ -78,12 +93,15 @@
     $('cash').textContent = Math.round(s.cash).toLocaleString('id-ID');
     $('date').textContent = `Bulan ${Math.floor(s.day / CFG.MONTH) + 1}, hari ${s.day % CFG.MONTH + 1}`;
     $('pause').textContent = paused ? '▶ Lanjut' : '⏸ Pause';
-    $('speed').textContent = `${speed}×`;
+    $('speed').textContent = `Kecepatan ${speed + 1}`;
     $('cities').innerHTML = s.cities.map((c) => {
-      const mine = SIM.housesOf(s, c), next = CFG.CITY_LEVELS[c.level + 1];
-      const have = next ? mine.filter((h) => h.level >= next.level).length : 0;
-      return `<i style="background:${c.color}"></i><b>${c.name}</b> · ${CFG.CITY_LEVELS[c.level].name} · ${mine.length} rumah` +
-        (next ? ` · menuju ${next.name}: ${have}/${next.houses} rumah level ${next.level}` : '');
+      const mine = SIM.housesOf(s, c), cap = SIM.capacity(c), next = CFG.CITY_LEVELS[c.level + 1];
+      const level2 = mine.filter((h) => h.level >= 2).length, pop = SIM.population(s, c);
+      let goal = '';
+      if (next) goal = ` · naik: ${Math.min(mine.length, next.need.houses)}/${next.need.houses} rumah` +
+        (next.need.level2 ? `, ${Math.min(level2, next.need.level2)}/${next.need.level2} level 2` : '');
+      return `<i style="background:${c.color}"></i><b>${c.name}</b> · ${CFG.CITY_LEVELS[c.level].name} (level ${c.level + 1}) · ` +
+        `rumah ${mine.length}/${cap.houses} · bangunan ${SIM.buildingsOf(s, c)}/${cap.buildings} · penduduk ${pop} (pekerja ${c.working || 0})${goal}`;
     }).join('<br>');
     info();
     RENDER.drawMini(s, offset);
@@ -93,8 +111,11 @@
   function frame(now) {
     const dt = Math.min(0.1, (now - last) / 1000);
     last = now;
-    // langkah kecil supaya mobil tidak meloncat pada 3×
-    if (!paused) for (let k = 0; k < speed; k++) SIM.update(s, dt / CFG.DAY_SECONDS);
+    // langkah kecil supaya mobil tidak meloncat pada kecepatan tinggi
+    if (!paused) {
+      const mult = CFG.SPEEDS[speed], steps = Math.ceil(mult);
+      for (let k = 0; k < steps; k++) SIM.update(s, dt * mult / steps / CFG.DAY_SECONDS);
+    }
     RENDER.draw(s, offset, hover, tool);
     if (now - hudAt > 200) { hudAt = now; hud(); }
     frames++;
@@ -110,11 +131,20 @@
   // index.html?uji : peta penuh jalan, rumah, dan sekitar 500 mobil untuk uji performa
   if (location.search.includes('uji')) {
     s.cash = 1e6;
+    for (const c of s.cities) c.override = { houses: 500, buildings: 100 };
     for (let y = 0; y < CFG.H; y++) for (let x = 0; x < CFG.W; x++) if (y % 4 === 0) SIM.build(s, 'road', SIM.idx(x, y));
     for (let y = 0; y < CFG.H; y++) for (let x = 0; x < CFG.W; x += 12) SIM.build(s, 'road', SIM.idx(x, y));
-    for (let y = 1; y < CFG.H; y += 4) for (let x = 2; x < CFG.W; x += 12) SIM.build(s, 'tower', SIM.idx(x, y));
-    for (const t of s.towerAt.values()) while (SIM.buyCar(s, t));
     for (let k = 0; k < 500; k++) for (const c of s.cities) SIM.growHouse(s, c);
+    for (let y = 1; y < CFG.H; y += 4) for (let x = 2; x < CFG.W; x += 12) {
+      const i = SIM.idx(x, y);
+      if (s.houseAt.has(i)) SIM.build(s, 'erase', i);
+      SIM.build(s, 'tower', i);
+    }
+    // mobil dan air tambahan hanya untuk uji beban
+    for (const t of s.towerAt.values()) {
+      t.water = 1e6;
+      while (t.cars.length < 8) t.cars.push({ path: null, pos: 0, back: false, house: null });
+    }
   }
 
   RENDER.resize();

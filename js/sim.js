@@ -34,7 +34,7 @@
   function createState() {
     const s = {
       road: new Uint8Array(N), houseAt: new Map(), towerAt: new Map(), cities: [],
-      cash: CFG.START_CASH, day: 0, clock: 0, roadVersion: 1, houseVersion: 1, changed: 1,
+      cash: CFG.START_CASH, day: 0, dirtyStaff: false, clock: 0, roadVersion: 1, houseVersion: 1, changed: 1,
     };
     [['Barat', '#f97316', 22], ['Timur', '#a855f7', 73]].forEach(([name, color, x], id) => {
       const y = 14, center = idx(x, y);
@@ -45,21 +45,32 @@
     return s;
   }
 
+  /** Alasan sebuah petak tidak bisa dibangun, atau null kalau bisa. */
+  function whyNot(s, tool, i) {
+    if (tool === 'erase') return s.road[i] || s.towerAt.has(i) || s.houseAt.has(i) ? null : 'Tidak ada yang bisa dibongkar';
+    if (!isFree(s, i)) return 'Petak sudah terisi';
+    if (s.cash < CFG.COST[tool]) return 'Kas tidak cukup';
+    if (tool === 'tower') {
+      if (!nextToRoad(s, i)) return 'Menara Air harus di tepi jalan';
+      const c = ownerOf(s, i);
+      if (c && buildingsOf(s, c) >= capacity(c).buildings) return `Kapasitas bangunan Kota ${c.name} penuh`;
+    }
+    return null;
+  }
+
   function build(s, tool, i) {
+    if (whyNot(s, tool, i)) return false;
     if (tool === 'road') {
-      if (!isFree(s, i) || s.cash < CFG.COST.road) return false;
       s.road[i] = 1; s.cash -= CFG.COST.road; s.roadVersion++;
     } else if (tool === 'tower') {
-      if (!isFree(s, i) || !nextToRoad(s, i) || s.cash < CFG.COST.tower) return false;
-      const t = { i, cars: [], tree: null, key: '' };
-      for (let k = 0; k < CFG.CARS_START; k++) t.cars.push(newCar());
-      s.towerAt.set(i, t); s.cash -= CFG.COST.tower;
+      s.towerAt.set(i, { i, level: 1, water: 0, cars: [newCar()], tree: null, key: '', owner: null, idle: null });
+      s.cash -= CFG.COST.tower;
     } else if (tool === 'erase') {
       if (s.road[i]) { s.road[i] = 0; s.roadVersion++; }
       else if (s.towerAt.has(i)) { for (const c of s.towerAt.get(i).cars) release(c); s.towerAt.delete(i); }
-      else if (s.houseAt.has(i)) removeHouse(s, i);
-      else return false;
-    } else return false;
+      else removeHouse(s, i);
+    }
+    staff(s);
     s.changed++;
     return true;
   }
@@ -69,15 +80,41 @@
     if (car.house) car.house.claimed = false;
     Object.assign(car, newCar());
   }
-  function buyCar(s, t) {
-    if (t.cars.length >= CFG.CARS_MAX || s.cash < CFG.COST.car) return false;
-    t.cars.push(newCar()); s.cash -= CFG.COST.car; s.changed++;
+
+  const upgradeCost = () => CFG.COST.tower * CFG.UPGRADE_FACTOR;
+  function upgradeTower(s, t) {
+    if (t.level >= CFG.TOWER.length - 1 || s.cash < upgradeCost()) return false;
+    s.cash -= upgradeCost();
+    t.level++;
+    while (t.cars.length < CFG.TOWER[t.level].cars) t.cars.push(newCar());
+    staff(s);
+    s.changed++;
     return true;
   }
+
   function removeHouse(s, i) {
     s.houseAt.get(i).gone = true;
     s.houseAt.delete(i);
     s.houseVersion++;
+  }
+
+  const capacity = (c) => c.override || CFG.CITY_LEVELS[c.level];
+  const population = (s, c) => housesOf(s, c).reduce((a, h) => a + CFG.HOUSE[h.level].pop, 0);
+  const buildingsOf = (s, c) => [...s.towerAt.values()].filter((t) => t.owner === c).length;
+
+  /** Tentukan pemilik tiap menara, lalu bagikan tenaga kerja menurut urutan dibangun. */
+  function staff(s) {
+    const used = s.cities.map(() => ({ pop: 0, n: 0 }));
+    const pops = s.cities.map((c) => population(s, c));
+    for (const t of s.towerAt.values()) {
+      const c = ownerOf(s, t.i), need = CFG.TOWER[t.level].pop;
+      t.owner = c;
+      if (!c) t.idle = 'belum ada pemilik';
+      else if (++used[c.id].n > capacity(c).buildings) t.idle = 'kapasitas bangunan kota penuh';
+      else if (used[c.id].pop + need > pops[c.id]) t.idle = 'kekurangan penduduk';
+      else { t.idle = null; used[c.id].pop += need; }
+    }
+    s.cities.forEach((c) => { c.working = used[c.id].pop; });
   }
 
   /** Rute dan daftar rumah dalam jangkauan; dihitung ulang hanya saat jalan atau rumah berubah. */
@@ -105,15 +142,24 @@
   }
 
   function dispatch(t, car) {
+    if (t.idle || t.water < CFG.CAR_LOAD) return;
     let best = null;
     for (const r of t.reach) {
       const h = r.house;
-      if (h.gone || h.claimed || h.water > CFG.HOUSE_CAP - CFG.CAR_LOAD) continue;
+      if (h.gone || h.claimed || h.water > CFG.HOUSE[h.level].water - CFG.CAR_LOAD) continue;
       if (!best || h.water < best.house.water) best = r;
     }
     if (!best) return;
     best.house.claimed = true;
+    t.water -= CFG.CAR_LOAD;
     car.house = best.house; car.path = pathTo(t.tree, best.stop); car.pos = 0; car.back = false;
+  }
+
+  // naik level diperiksa saat air tiba, sebelum sempat terpakai lagi
+  function deliver(h) {
+    h.water = Math.min(CFG.HOUSE[h.level].water, h.water + CFG.CAR_LOAD);
+    h.dry = 0; h.claimed = false;
+    if (h.level === 1 && h.water >= CFG.UPGRADE_AT) h.level = 2;
   }
 
   function moveCars(s, days) {
@@ -126,7 +172,7 @@
           car.pos += CFG.CAR_SPEED * days;
           if (car.pos >= end) {
             const h = car.house;
-            if (h && !h.gone) { h.water = Math.min(CFG.HOUSE_CAP, h.water + CFG.CAR_LOAD); h.claimed = false; }
+            if (h && !h.gone) { deliver(h); }
             car.house = null; car.pos = end; car.back = true; s.changed++;
           }
         } else {
@@ -142,7 +188,8 @@
   /** Rumah baru: tepi jalan yang tersambung ke pusat kota, sedekat mungkin (menyebar radial). */
   function growHouse(s, c) {
     const mine = housesOf(s, c);
-    const dry = mine.filter((h) => h.water <= 0).length;
+    if (mine.length >= capacity(c).houses) return false;
+    const dry = mine.filter((h) => h.dry > CFG.DRY_GRACE).length;
     if (mine.length >= CFG.GROW_FREE && dry > mine.length * CFG.GROW_MAX_DRY) return false;
     const tree = bfs(s, neighbors(c.center));
     let best = -1, bestScore = Infinity;
@@ -152,7 +199,7 @@
       if (score < bestScore) { best = n; bestScore = score; }
     }
     if (best < 0) return false;
-    s.houseAt.set(best, { i: best, city: c.id, level: 1, water: 10, dry: 0, claimed: false, gone: false });
+    s.houseAt.set(best, { i: best, city: c.id, level: 1, water: 0, dry: 0, claimed: false, gone: false });
     s.houseVersion++;
     return true;
   }
@@ -165,33 +212,37 @@
   }
 
   function updateCityLevel(s, c) {
-    const mine = housesOf(s, c), capital = CFG.CITY_LEVELS.length - 1;
-    while (c.level < capital) {
-      const next = CFG.CITY_LEVELS[c.level + 1];
-      if (mine.filter((h) => h.level >= next.level).length < next.houses) break;
-      if (c.level + 1 === capital && s.cities.some((o) => o.level === capital)) break;
+    const mine = housesOf(s, c), level2 = mine.filter((h) => h.level >= 2).length;
+    while (c.level < CFG.CITY_LEVELS.length - 1) {
+      const { need } = CFG.CITY_LEVELS[c.level + 1];
+      if (mine.length < need.houses || level2 < need.level2) break;
       c.level++;
     }
   }
 
   function monthly(s) {
-    let tax = 0, cars = 0;
+    let tax = 0, towers = 0;
     for (const h of s.houseAt.values()) tax += CFG.TAX[h.level];
-    for (const t of s.towerAt.values()) cars += t.cars.length;
+    for (const t of s.towerAt.values()) towers += CFG.TOWER[t.level].upkeep;
     const roads = s.road.reduce((a, b) => a + b, 0);
-    s.cash += Math.round(tax - roads * CFG.UPKEEP.road - s.towerAt.size * CFG.UPKEEP.tower - cars * CFG.UPKEEP.car);
+    s.cash += Math.round(tax - roads * CFG.UPKEEP.road - towers);
   }
 
   function newDay(s) {
     s.day++;
     for (const h of [...s.houseAt.values()]) {
-      h.water = Math.max(0, h.water - CFG.HOUSE_USE[h.level]);
+      h.water = Math.max(0, h.water - CFG.HOUSE_USE);
+      if (h.water < 1e-9) h.water = 0;
       h.dry = h.water > 0 ? 0 : h.dry + 1;
-      if (h.level < 3 && h.water >= CFG.LEVEL_AT[h.level + 1]) h.level++;
       if (h.dry >= CFG.LEAVE_AFTER) removeHouse(s, h.i);
     }
     if (s.day % CFG.GROW_EVERY === 0) for (const c of s.cities) growHouse(s, c);
     for (const c of s.cities) updateCityLevel(s, c);
+    staff(s);
+    for (const t of s.towerAt.values()) {
+      const spec = CFG.TOWER[t.level];
+      if (!t.idle) t.water = Math.min(spec.cap, t.water + spec.rate);
+    }
     if (s.day % CFG.MONTH === 0) monthly(s);
     s.changed++;
   }
@@ -203,6 +254,6 @@
     while (s.clock >= 1) { s.clock -= 1; newDay(s); }
   }
 
-  const api = { idx, xy, neighbors, createState, build, buyCar, update, newDay, growHouse, ownerOf, housesOf, refreshTower };
+  const api = { idx, xy, neighbors, createState, build, whyNot, upgradeTower, upgradeCost, capacity, population, buildingsOf, staff, update, newDay, growHouse, ownerOf, housesOf, refreshTower };
   if (typeof module !== 'undefined') module.exports = api; else root.SIM = api;
 })(this);
