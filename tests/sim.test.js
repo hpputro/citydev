@@ -156,7 +156,7 @@ test('hanya satu kota yang bisa menjadi Kota Kapital', () => {
     // rumah ditaruh langsung: tes ini hanya memeriksa aturan level
     for (let k = 0; k < 287; k++) {
       const i = SIM.idx((c.id ? 50 : 0) + (k % 40), Math.floor(k / 40));
-      s.houseAt.set(i, { i, city: c.id, level: 7, water: 70, food: 0, cloth: 0, wood: 0, dry: 0, claim: {}, gone: false });
+      s.houseAt.set(i, { i, city: c.id, level: 7, water: 63, food: 0, cloth: 0, wood: 0, dry: 0, claim: {}, gone: false });
     }
   }
   SIM.newDay(s);

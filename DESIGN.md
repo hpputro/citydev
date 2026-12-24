@@ -38,13 +38,13 @@ Tiap wilayah punya keenam terain; Barat lebih luas hutannya, Timur lebih luas ce
 | Rumah | Level 1 | Level 2 | Level 3 | Level 4 | Level 5 | Level 6 | Level 7 |
 |---|---|---|---|---|---|---|---|
 | Penduduk | 2 | 4 | 6 | 8 | 10 | 12 | 14 |
-| Air | 10 | 20 | 30 | 40 | 50 | 60 | 70 |
-| Pangan | - | 10 | 20 | 30 | 40 | 50 | 60 |
-| Sandang | - | - | 10 | 20 | 30 | 40 | 50 |
-| Papan | - | - | - | 10 | 20 | 30 | 40 |
-| Komunikasi | - | - | - | - | 10 | 20 | 30 |
-| Transportasi | - | - | - | - | - | 10 | 20 |
-| Naik level saat | air 10 | pangan 10 | sandang 10 | papan 10 | komunikasi 10 | transportasi 10 | - |
+| Air | 9 | 18 | 27 | 36 | 45 | 54 | 63 |
+| Pangan | - | 9 | 18 | 27 | 36 | 45 | 54 |
+| Sandang | - | - | 9 | 18 | 27 | 36 | 45 |
+| Papan | - | - | - | 9 | 18 | 27 | 36 |
+| Komunikasi | - | - | - | - | 9 | 18 | 27 |
+| Transportasi | - | - | - | - | - | 9 | 18 |
+| Naik level saat | air 9 | pangan 9 | sandang 9 | papan 9 | komunikasi 9 | transportasi 9 | - |
 
 | Balai Kota | Kapasitas rumah | Kapasitas bangunan | Syarat mencapai level ini |
 |---|---|---|---|
