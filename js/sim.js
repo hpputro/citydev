@@ -31,14 +31,26 @@
   const isFree = (s, i) => !s.road[i] && !s.towerAt.has(i) && !s.houseAt.has(i) && !s.cities.some((c) => c.center === i);
   const nextToRoad = (s, i) => neighbors(i).some((n) => s.road[n]);
 
+  const terrainIndex = (id) => CFG.TERRAIN.findIndex((t) => t.id === id);
+  function paint(s, kind, cx, cy, rx, ry) {
+    for (let y = Math.max(0, cy - ry); y <= Math.min(H - 1, cy + ry); y++)
+      for (let x = Math.max(0, cx - rx); x <= Math.min(W - 1, cx + rx); x++)
+        if (((x - cx) / (rx + 0.5)) ** 2 + ((y - cy) / (ry + 0.5)) ** 2 <= 1) s.terrain[idx(x, y)] = terrainIndex(kind);
+  }
+  const terrainAt = (s, i) => CFG.TERRAIN[s.terrain[i]];
+  const roadCost = (s, i) => (terrainAt(s, i).id === 'water' ? CFG.COST.bridge : CFG.COST.road);
+  const maxLevel = (s, t) => (terrainAt(s, t.i).id === CFG.BUILDINGS[t.type].terrain ? CFG.BUILDING_MAX.terrain : CFG.BUILDING_MAX.land);
+
   function createState() {
     const s = {
-      road: new Uint8Array(N), houseAt: new Map(), towerAt: new Map(), cities: [],
+      road: new Uint8Array(N), terrain: new Uint8Array(N), houseAt: new Map(), towerAt: new Map(), cities: [],
       cash: CFG.START_CASH, day: 0, dirtyStaff: false, clock: 0, roadVersion: 1, houseVersion: 1, changed: 1,
     };
     [['Barat', '#f97316', 22], ['Timur', '#a855f7', 73]].forEach(([name, color, x], id) => {
       const y = 14, center = idx(x, y);
       s.cities.push({ id, name, color, center, level: 0 });
+      const out = id === 0 ? 1 : -1; // Timur adalah cermin Barat
+      for (const [kind, dx, dy, rx, ry] of [...CFG.PATCHES, ...CFG.CITY_PATCHES[id]]) paint(s, kind, x + out * dx, y + dy, rx, ry);
       for (let k = -3; k <= 3; k++) { s.road[idx(x + k, y + 1)] = 1; s.road[idx(x + 1, y + k)] = 1; }
       s.road[center] = 0;
     });
@@ -49,9 +61,12 @@
   function whyNot(s, tool, i) {
     if (tool === 'erase') return s.road[i] || s.towerAt.has(i) || s.houseAt.has(i) ? null : 'Tidak ada yang bisa dibongkar';
     if (!isFree(s, i)) return 'Petak sudah terisi';
-    if (s.cash < CFG.COST[tool]) return 'Kas tidak cukup';
+    if (s.cash < (tool === 'road' ? roadCost(s, i) : CFG.COST[tool])) return 'Kas tidak cukup';
     const def = CFG.BUILDINGS[tool];
     if (def) {
+      const terrain = terrainAt(s, i);
+      if (terrain.id !== 'land' && terrain.id !== def.terrain)
+        return `${def.name} hanya bisa di Tanah atau ${CFG.TERRAIN[terrainIndex(def.terrain)].name}`;
       if (!nextToRoad(s, i)) return `${def.name} harus di tepi jalan`;
       const c = ownerOf(s, i);
       if (c && buildingsOf(s, c) >= capacity(c).buildings) return `Kapasitas bangunan Kota ${c.name} penuh`;
@@ -62,7 +77,7 @@
   function build(s, tool, i) {
     if (whyNot(s, tool, i)) return false;
     if (tool === 'road') {
-      s.road[i] = 1; s.cash -= CFG.COST.road; s.roadVersion++;
+      s.road[i] = 1; s.cash -= roadCost(s, i); s.roadVersion++;
     } else if (CFG.BUILDINGS[tool]) {
       s.towerAt.set(i, { i, type: tool, level: 1, stock: 0, cars: [newCar()], tree: null, key: '', owner: null, idle: null });
       s.cash -= CFG.COST[tool];
@@ -86,7 +101,7 @@
   // dua kali biaya level sebelumnya, dimulai dari harga bangun
   const upgradeCost = (t) => CFG.COST[t.type] * 2 ** t.level;
   function upgrade(s, t) {
-    if (t.level >= CFG.BUILDING_MAX || s.cash < upgradeCost(t)) return false;
+    if (t.level >= maxLevel(s, t) || s.cash < upgradeCost(t)) return false;
     s.cash -= upgradeCost(t);
     t.level++;
     while (t.cars.length < spec(t).cars) t.cars.push(newCar());
@@ -201,7 +216,7 @@
     const tree = bfs(s, neighbors(c.center));
     let best = -1, bestScore = Infinity;
     for (const r of tree.order) for (const n of neighbors(r)) {
-      if (!isFree(s, n)) continue;
+      if (!isFree(s, n) || s.terrain[n] !== 0) continue; // rumah hanya di Tanah
       const score = dist(n, c.center) + tree.d[r] * 0.1;
       if (score < bestScore) { best = n; bestScore = score; }
     }
@@ -265,6 +280,6 @@
     while (s.clock >= 1) { s.clock -= 1; newDay(s); }
   }
 
-  const api = { idx, xy, neighbors, createState, build, whyNot, upgrade, upgradeCost, spec, range, capacity, population, buildingsOf, staff, update, newDay, growHouse, ownerOf, housesOf, refreshTower };
+  const api = { idx, xy, neighbors, terrainAt, terrainIndex, roadCost, maxLevel, createState, build, whyNot, upgrade, upgradeCost, spec, range, capacity, population, buildingsOf, staff, update, newDay, growHouse, ownerOf, housesOf, refreshTower };
   if (typeof module !== 'undefined') module.exports = api; else root.SIM = api;
 })(this);

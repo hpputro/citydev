@@ -16,12 +16,24 @@
 
 ## Aturan prototipe
 
-**Bangunan produksi** (level 1–5): Menara Air 200 (air), Sawah 300 (pangan), Penenun 400 (sandang),
+**Bangunan produksi** (level 1–3 di Tanah, 1–7 di terain yang cocok): Menara Air 200 (air), Sawah 300 (pangan), Penenun 400 (sandang),
 Tukang Kayu 500 (papan),
 Pabrik HP 600 (komunikasi), Pabrik Mobil 700 (transportasi). Pekerja 2 × level, mobil = level, kapasitas 40 × level, +level per detik,
 jangkauan mobil 5 + level petak jalan.
 Biaya naik level dua kali biaya sebelumnya. Bangunan tanpa biaya perawatan; hanya jalan.
 Kas bertambah 1 per penduduk tiap akhir bulan.
+
+| Terain | Gedung |
+|---|---|
+| Perairan | Menara Air |
+| Persawahan | Ladang |
+| Perkebunan | Penenun |
+| Hutan | Tukang Kayu |
+| Pegunungan | Pabrik HP |
+| Cekungan | Pabrik Mobil |
+
+Rumah hanya tumbuh di Tanah. Jalan bisa melewati semua terain; di Perairan jadi jembatan (50).
+Tiap wilayah punya keenam terain; Barat lebih luas hutannya, Timur lebih luas cekungannya.
 
 | Rumah | Level 1 | Level 2 | Level 3 | Level 4 | Level 5 | Level 6 | Level 7 |
 |---|---|---|---|---|---|---|---|
@@ -50,6 +62,8 @@ Kas bertambah 1 per penduduk tiap akhir bulan.
 - Peta prototipe 96 × 30, dua wilayah, tiga posisi layar.
 
 ## Menyusul
+
+Gedung pengantaran/kargo.
 
 Sumber daya tidak merata antarwilayah, industri, bangunan lain, peta 192 × 120, simpan/muat.
 Harga barang tetap; warga belum berpindah antarkota.

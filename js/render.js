@@ -39,7 +39,11 @@ const RENDER = (() => {
       g.textAlign = 'center'; g.textBaseline = 'middle';
       g.fillText(ch, sx(x) + u / 2, sy(y) + u * 0.54);
     };
-    g.fillStyle = '#b9d39a'; g.fillRect(0, 0, still.width, still.height);
+    g.fillStyle = CFG.TERRAIN[0].color; g.fillRect(0, 0, still.width, still.height);
+    for (let y = 0; y < CFG.H; y++) for (let x = offset; x < offset + CFG.VIEW_W; x++) {
+      const t = s.terrain[SIM.idx(x, y)];
+      if (t) { g.fillStyle = CFG.TERRAIN[t].color; g.fillRect(sx(x), sy(y), Math.ceil(u), Math.ceil(u)); }
+    }
     g.strokeStyle = 'rgba(0,0,0,.07)'; g.lineWidth = 1;
     g.beginPath();
     for (let x = 0; x <= CFG.VIEW_W; x++) { g.moveTo(x * u, 0); g.lineTo(x * u, still.height); }
@@ -48,9 +52,23 @@ const RENDER = (() => {
     // batas wilayah barat/timur
     g.fillStyle = 'rgba(0,0,0,.35)'; g.fillRect(sx(CFG.W / 2) - dpr, 0, 2 * dpr, still.height);
 
-    g.fillStyle = '#4a5260';
+    // nama terain di tengah tiap petaknya
+    g.fillStyle = 'rgba(0,0,0,.45)'; g.font = `600 ${u * 0.5}px system-ui, sans-serif`;
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    s.cities.forEach((c) => {
+      const [cx, cy] = SIM.xy(c.center), out = c.id === 0 ? 1 : -1;
+      for (const [kind, dx, dy] of [...CFG.PATCHES, ...CFG.CITY_PATCHES[c.id]]) {
+        g.fillText(CFG.TERRAIN[SIM.terrainIndex(kind)].name, sx(cx + out * dx) + u / 2, sy(cy + dy) + u / 2);
+      }
+    });
+
     for (let y = 0; y < CFG.H; y++) for (let x = offset; x < offset + CFG.VIEW_W; x++) {
-      if (s.road[SIM.idx(x, y)]) g.fillRect(sx(x), sy(y), Math.ceil(u), Math.ceil(u));
+      const i = SIM.idx(x, y);
+      if (!s.road[i]) continue;
+      // di perairan jalan digambar sebagai jembatan, airnya masih terlihat di tepi
+      const m = SIM.terrainAt(s, i).id === 'water' ? u * 0.14 : 0;
+      g.fillStyle = '#4a5260';
+      g.fillRect(sx(x) + m, sy(y) + m, Math.ceil(u - 2 * m), Math.ceil(u - 2 * m));
     }
     for (const h of s.houseAt.values()) {
       const [x, y] = SIM.xy(h.i), w = u * [0, 0.52, 0.66, 0.74, 0.8, 0.86, 0.92, 0.98][h.level];
@@ -123,7 +141,8 @@ const RENDER = (() => {
 
   function drawMini(s, offset) {
     const mini = document.getElementById('mini'), g = mini.getContext('2d'), k = mini.width / CFG.W;
-    g.fillStyle = '#b9d39a'; g.fillRect(0, 0, mini.width, mini.height);
+    g.fillStyle = CFG.TERRAIN[0].color; g.fillRect(0, 0, mini.width, mini.height);
+    s.terrain.forEach((t, i) => { if (t) { const [x, y] = SIM.xy(i); g.fillStyle = CFG.TERRAIN[t].color; g.fillRect(x * k, y * k, k, k); } });
     const dot = (i, color) => { const [x, y] = SIM.xy(i); g.fillStyle = color; g.fillRect(x * k, y * k, k, k); };
     s.road.forEach((r, i) => r && dot(i, '#4a5260'));
     for (const h of s.houseAt.values()) dot(h.i, s.cities[h.city].color);

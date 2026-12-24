@@ -7,21 +7,41 @@ const CFG = {
   MONTH: 30,
 
   START_CASH: 5000,
-  COST: { road: 10, tower: 200, farm: 300, weaver: 400, carpenter: 500, phone: 600, auto: 700 },
+  COST: { road: 10, bridge: 50, tower: 200, farm: 300, weaver: 400, carpenter: 500, phone: 600, auto: 700 },
   UPGRADE_FACTOR: 2,       // biaya naik level = 2 × harga level sebelumnya
   UPKEEP: { road: 0.2 },   // per bulan; bangunan tanpa biaya perawatan
   TAX_PER_POP: 1,          // kas masuk per penduduk tiap akhir bulan
 
   // Bangunan produksi: semua angka di `base` dikalikan level
-  BUILDING_MAX: 5,
+  BUILDING_MAX: { land: 3, terrain: 7 }, // level tertinggi di Tanah dan di terain yang cocok
   BUILDINGS: {
-    tower: { name: 'Menara Air', icon: '💧', res: 'water', base: { pop: 2, cars: 1, cap: 40, rate: 1 } },
-    farm: { name: 'Sawah', icon: '🌾', res: 'food', base: { pop: 2, cars: 1, cap: 40, rate: 1 } },
-    weaver: { name: 'Penenun', icon: '🧵', res: 'cloth', base: { pop: 2, cars: 1, cap: 40, rate: 1 } },
-    carpenter: { name: 'Tukang Kayu', icon: '🪵', res: 'wood', base: { pop: 2, cars: 1, cap: 40, rate: 1 } },
-    phone: { name: 'Pabrik HP', icon: '📱', res: 'phone', base: { pop: 2, cars: 1, cap: 40, rate: 1 } },
-    auto: { name: 'Pabrik Mobil', icon: '🚗', res: 'auto', base: { pop: 2, cars: 1, cap: 40, rate: 1 } },
+    tower: { terrain: 'water', name: 'Menara Air', icon: '💧', res: 'water', base: { pop: 2, cars: 1, cap: 40, rate: 1 } },
+    farm: { terrain: 'paddy', name: 'Ladang', icon: '🌾', res: 'food', base: { pop: 2, cars: 1, cap: 40, rate: 1 } },
+    weaver: { terrain: 'plantation', name: 'Penenun', icon: '🧵', res: 'cloth', base: { pop: 2, cars: 1, cap: 40, rate: 1 } },
+    carpenter: { terrain: 'forest', name: 'Tukang Kayu', icon: '🪵', res: 'wood', base: { pop: 2, cars: 1, cap: 40, rate: 1 } },
+    phone: { terrain: 'mountain', name: 'Pabrik HP', icon: '📱', res: 'phone', base: { pop: 2, cars: 1, cap: 40, rate: 1 } },
+    auto: { terrain: 'basin', name: 'Pabrik Mobil', icon: '🚗', res: 'auto', base: { pop: 2, cars: 1, cap: 40, rate: 1 } },
   },
+  // terain; indeks 0 = Tanah
+  TERRAIN: [
+    { id: 'land', name: 'Tanah', color: '#b9d39a' },
+    { id: 'water', name: 'Perairan', color: '#74b9e3' },
+    { id: 'paddy', name: 'Persawahan', color: '#dde27a' },
+    { id: 'plantation', name: 'Perkebunan', color: '#e6c9d6' },
+    { id: 'forest', name: 'Hutan', color: '#5f9660' },
+    { id: 'mountain', name: 'Pegunungan', color: '#aaa49b' },
+    { id: 'basin', name: 'Cekungan', color: '#9a8069' },
+  ],
+  // petak terain di sekitar tiap kota: [id, dx, dy, rx, ry]; dx negatif = menjauhi tengah peta
+  PATCHES: [
+    ['water', -10, 0, 3, 5], ['paddy', 0, 10, 6, 3], ['plantation', 0, -9, 6, 3],
+    ['mountain', -12, -9, 4, 3],
+  ],
+  // ketimpangan antarwilayah: Barat kaya hutan, Timur kaya cekungan minyak
+  CITY_PATCHES: [
+    [['forest', 10, -6, 5, 4], ['basin', 10, 8, 3, 2]],
+    [['forest', 10, -6, 3, 2], ['basin', 10, 8, 5, 4]],
+  ],
   // barang kebutuhan rumah; warna dipakai untuk mobil dan batang cadangan
   RES: {
     water: { name: 'Air', color: '#22c3ee' },

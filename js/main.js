@@ -88,11 +88,12 @@
       const spec = SIM.spec(t), def = CFG.BUILDINGS[t.type];
       text = `<b>${def.name} level ${t.level}</b><br>Pemilik: ${t.owner ? 'Kota ' + t.owner.name : 'belum ada'}<br>` +
         `${t.idle ? '⛔ Berhenti: ' + t.idle : '✅ Bekerja'}<br>${CFG.RES[def.res].name} ${Math.floor(t.stock)} / ${spec.cap} (+${spec.rate}/detik)<br>` +
-        `Pekerja ${spec.pop} · Mobil ${t.cars.length}<br>Jangkauan ${SIM.range(t)} petak jalan<br>Rumah terjangkau ${t.reach.length}`;
+        `Terain ${SIM.terrainAt(s, t.i).name} · maks. level ${SIM.maxLevel(s, t)}<br>Pekerja ${spec.pop} · Mobil ${t.cars.length}<br>Jangkauan ${SIM.range(t)} petak jalan<br>Rumah terjangkau ${t.reach.length}`;
     } else if (c) text = `<b>Pusat Kota ${c.name}</b>`;
+    else if (!s.road[selected]) text = `<b>${SIM.terrainAt(s, selected).name}</b>`;
     box.hidden = !text;
     $('info-text').innerHTML = text;
-    const upgradable = t && t.level < CFG.BUILDING_MAX;
+    const upgradable = t && t.level < SIM.maxLevel(s, t);
     $('upgrade').hidden = !upgradable;
     if (upgradable) {
       $('upgrade').textContent = `⬆ Naik level (${SIM.upgradeCost(t).toLocaleString('id-ID')})`;
@@ -147,6 +148,7 @@
   // index.html?uji : peta penuh jalan, rumah, dan sekitar 500 mobil untuk uji performa
   if (location.search.includes('uji')) {
     s.cash = 1e6;
+    s.terrain.fill(0);
     for (const c of s.cities) c.override = { houses: 500, buildings: 100 };
     for (let y = 0; y < CFG.H; y++) for (let x = 0; x < CFG.W; x++) if (y % 4 === 0) SIM.build(s, 'road', SIM.idx(x, y));
     for (let y = 0; y < CFG.H; y++) for (let x = 0; x < CFG.W; x += 12) SIM.build(s, 'road', SIM.idx(x, y));

@@ -54,15 +54,50 @@ test('kota mencapai level 3 dengan menara yang cukup', () => {
   assert.equal(west.level, 2);
 });
 
-test('harga 200/300, naik level berlipat 2 sampai level 5', () => {
+// ubah terain petak gedung supaya bisa naik sampai level 7
+const onTerrain = (s, i, type) => { s.terrain[i] = SIM.terrainIndex(CFG.BUILDINGS[type].terrain); };
+
+test('di terain yang cocok naik sampai level 7, biaya berlipat 2', () => {
   const [s, t] = withTower();
   assert.equal(CFG.START_CASH - s.cash, 200);
+  onTerrain(s, t.i, 'tower');
   s.cash = 100000;
   const paid = [];
   for (let cash = s.cash; SIM.upgrade(s, t); cash = s.cash) paid.push(cash - s.cash);
-  assert.deepEqual(paid, [400, 800, 1600, 3200]);
-  assert.deepEqual(SIM.spec(t), { pop: 10, cars: 5, cap: 200, rate: 5 });
-  assert.equal(t.cars.length, 5);
+  assert.deepEqual(paid, [400, 800, 1600, 3200, 6400, 12800]);
+  assert.deepEqual(SIM.spec(t), { pop: 14, cars: 7, cap: 280, rate: 7 });
+  assert.equal(t.cars.length, 7);
+});
+
+test('di Tanah mentok level 3', () => {
+  const [s, t] = withTower();
+  s.cash = 100000;
+  while (SIM.upgrade(s, t));
+  assert.equal(t.level, 3);
+});
+
+test('gedung tidak bisa di terain lain, rumah hanya di Tanah, jembatan lebih mahal', () => {
+  const s = SIM.createState();
+  s.cash = 100000;
+  const forest = s.terrain.indexOf(SIM.terrainIndex('forest'));
+  assert.match(SIM.whyNot(s, 'tower', forest) || '', /tepi jalan|hanya bisa/);
+  s.terrain[SPOT] = SIM.terrainIndex('forest');
+  assert.match(SIM.whyNot(s, 'tower', SPOT), /hanya bisa di Tanah atau Perairan/);
+  assert.equal(SIM.whyNot(s, 'carpenter', SPOT), null);
+  for (const c of s.cities) { c.override = { houses: 80, buildings: 40 }; for (let k = 0; k < 80; k++) SIM.growHouse(s, c); }
+  assert.ok([...s.houseAt.keys()].every((i) => s.terrain[i] === 0));
+  const water = s.terrain.indexOf(SIM.terrainIndex('water'));
+  const cash = s.cash;
+  assert.ok(SIM.build(s, 'road', water));
+  assert.equal(cash - s.cash, CFG.COST.bridge);
+});
+
+test('tiap kota punya keenam terain', () => {
+  const s = SIM.createState();
+  for (const half of [0, 1]) {
+    const found = new Set([...s.terrain].filter((t, i) => (i % CFG.W < CFG.W / 2 ? 0 : 1) === half));
+    assert.equal(found.size, CFG.TERRAIN.length);
+  }
 });
 
 test('sawah mengantar pangan sehingga rumah naik ke level 3', () => {
@@ -146,6 +181,7 @@ test('enam barang: rumah naik sampai level 7', () => {
   const spots = [[19, 14], [20, 14], [21, 14], [19, 16], [20, 16], [21, 16]];
   Object.keys(CFG.BUILDINGS).forEach((type, k) => {
     const i = SIM.idx(...spots[k]);
+    onTerrain(s, i, type);
     assert.ok(SIM.build(s, type, i));
     while (SIM.upgrade(s, s.towerAt.get(i)));
   });
