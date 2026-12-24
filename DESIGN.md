@@ -18,7 +18,7 @@
 
 **Bangunan produksi** (level 1–3 di Tanah, 1–7 di terain yang cocok): Menara Air 200 (air), Sawah 300 (pangan), Penenun 400 (sandang),
 Tukang Kayu 500 (papan),
-Pabrik HP 600 (komunikasi), Pabrik Mobil 700 (transportasi). Pekerja 2 × level, mobil = level, kapasitas 40 × level, +level per detik,
+Pabrik HP 600 (komunikasi), Pabrik Mobil 700 (transportasi). Pekerja harga dasar / 100 × level, mobil = level, kapasitas 40 × level, +level per detik,
 jangkauan mobil 5 + level petak jalan.
 Biaya naik level dua kali biaya sebelumnya. Bangunan tanpa biaya perawatan; hanya jalan.
 Kas bertambah 1 per penduduk tiap akhir bulan.
@@ -50,12 +50,12 @@ Tiap wilayah punya keenam terain; Barat lebih luas hutannya, Timur lebih luas ce
 |---|---|---|---|
 | 1 Kampung | 10 | 5 | - |
 | 2 Desa | 20 | 10 | 10 rumah |
-| 3 Distrik | 30 | 15 | 20 rumah, minimal 10 level 2 |
-| 4 Kota Praja | 40 | 20 | 30 rumah, minimal 10 level 3 |
-| 5 Kotamadya | 50 | 25 | 40 rumah, minimal 10 level 4 |
-| 6 Metropolitan | 60 | 30 | 50 rumah, minimal 10 level 5 |
-| 7 Megapolitan | 70 | 35 | 60 rumah, minimal 10 level 6 |
-| 8 Kota Kapital (hanya satu kota) | 80 | 40 | 70 rumah, minimal 10 level 7 |
+| 3 Distrik | 40 | 15 | 20 rumah, minimal 10 level 2 |
+| 4 Kota Praja | 80 | 20 | 40 rumah, minimal 10 level 3 |
+| 5 Kotamadya | 160 | 25 | 80 rumah, minimal 10 level 4 |
+| 6 Metropolitan | 320 | 30 | 160 rumah, minimal 10 level 5 |
+| 7 Megapolitan | 640 | 35 | 320 rumah, minimal 10 level 6 |
+| 8 Kota Kapital (hanya satu kota) | 1280 | 40 | 640 rumah, minimal 10 level 7 |
 
 - Level rumah dan kota tidak turun. Kapasitas mobil 5; hanya mengambil sebanyak kekurangan rumah. Jalan tidak dihitung sebagai bangunan.
 - Bangunan tanpa pemilik atau kekurangan pekerja berhenti bekerja.

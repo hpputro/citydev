@@ -98,7 +98,10 @@
     Object.assign(car, newCar());
   }
 
-  const spec = (t) => Object.fromEntries(Object.entries(CFG.BUILDINGS[t.type].base).map(([k, v]) => [k, v * t.level]));
+  const spec = (t) => ({
+    pop: (CFG.COST[t.type] / CFG.POP_PER_COST) * t.level,
+    ...Object.fromEntries(Object.entries(CFG.BUILDINGS[t.type].base).map(([k, v]) => [k, v * t.level])),
+  });
   // dua kali biaya level sebelumnya, dimulai dari harga bangun
   const upgradeCost = (t) => CFG.COST[t.type] * 2 ** t.level;
   function upgrade(s, t) {

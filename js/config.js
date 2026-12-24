@@ -12,15 +12,17 @@ const CFG = {
   UPKEEP: { road: 0.2 },   // per bulan; bangunan tanpa biaya perawatan
   TAX_PER_POP: 1,          // kas masuk per penduduk tiap akhir bulan
 
-  // Bangunan produksi: semua angka di `base` dikalikan level
+  // Bangunan produksi: semua angka di `base` dikalikan level;
+  // jumlah pekerja = harga dasar / POP_PER_COST × level
+  POP_PER_COST: 100,
   BUILDING_MAX: { land: 3, terrain: 7 }, // level tertinggi di Tanah dan di terain yang cocok
   BUILDINGS: {
-    tower: { terrain: 'water', name: 'Menara Air', icon: '💧', res: 'water', base: { pop: 2, cars: 1, cap: 40, rate: 1 } },
-    farm: { terrain: 'paddy', name: 'Ladang', icon: '🌾', res: 'food', base: { pop: 2, cars: 1, cap: 40, rate: 1 } },
-    weaver: { terrain: 'plantation', name: 'Penenun', icon: '🧵', res: 'cloth', base: { pop: 2, cars: 1, cap: 40, rate: 1 } },
-    carpenter: { terrain: 'forest', name: 'Tukang Kayu', icon: '🪵', res: 'wood', base: { pop: 2, cars: 1, cap: 40, rate: 1 } },
-    phone: { terrain: 'mountain', name: 'Pabrik HP', icon: '📱', res: 'phone', base: { pop: 2, cars: 1, cap: 40, rate: 1 } },
-    auto: { terrain: 'basin', name: 'Pabrik Mobil', icon: '🚗', res: 'auto', base: { pop: 2, cars: 1, cap: 40, rate: 1 } },
+    tower: { terrain: 'water', name: 'Menara Air', icon: '💧', res: 'water', base: { cars: 1, cap: 40, rate: 1 } },
+    farm: { terrain: 'paddy', name: 'Ladang', icon: '🌾', res: 'food', base: { cars: 1, cap: 40, rate: 1 } },
+    weaver: { terrain: 'plantation', name: 'Penenun', icon: '🧵', res: 'cloth', base: { cars: 1, cap: 40, rate: 1 } },
+    carpenter: { terrain: 'forest', name: 'Tukang Kayu', icon: '🪵', res: 'wood', base: { cars: 1, cap: 40, rate: 1 } },
+    phone: { terrain: 'mountain', name: 'Pabrik HP', icon: '📱', res: 'phone', base: { cars: 1, cap: 40, rate: 1 } },
+    auto: { terrain: 'basin', name: 'Pabrik Mobil', icon: '🚗', res: 'auto', base: { cars: 1, cap: 40, rate: 1 } },
   },
   // terain; indeks 0 = Tanah
   TERRAIN: [
@@ -82,12 +84,12 @@ const CFG = {
   CITY_LEVELS: [
     { name: 'Kampung', houses: 10, buildings: 5 },
     { name: 'Desa', houses: 20, buildings: 10, need: { houses: 10, level: 1, count: 0 } },
-    { name: 'Distrik', houses: 30, buildings: 15, need: { houses: 20, level: 2, count: 10 } },
-    { name: 'Kota Praja', houses: 40, buildings: 20, need: { houses: 30, level: 3, count: 10 } },
-    { name: 'Kotamadya', houses: 50, buildings: 25, need: { houses: 40, level: 4, count: 10 } },
-    { name: 'Metropolitan', houses: 60, buildings: 30, need: { houses: 50, level: 5, count: 10 } },
-    { name: 'Megapolitan', houses: 70, buildings: 35, need: { houses: 60, level: 6, count: 10 } },
-    { name: 'Kota Kapital', houses: 80, buildings: 40, need: { houses: 70, level: 7, count: 10 } }, // hanya satu kota
+    { name: 'Distrik', houses: 40, buildings: 15, need: { houses: 20, level: 2, count: 10 } },
+    { name: 'Kota Praja', houses: 80, buildings: 20, need: { houses: 40, level: 3, count: 10 } },
+    { name: 'Kotamadya', houses: 160, buildings: 25, need: { houses: 80, level: 4, count: 10 } },
+    { name: 'Metropolitan', houses: 320, buildings: 30, need: { houses: 160, level: 5, count: 10 } },
+    { name: 'Megapolitan', houses: 640, buildings: 35, need: { houses: 320, level: 6, count: 10 } },
+    { name: 'Kota Kapital', houses: 1280, buildings: 40, need: { houses: 640, level: 7, count: 10 } }, // hanya satu kota
   ],
   SPEEDS: [0.25, 0.5, 1, 2, 3],  // level kecepatan 1–5
 };

@@ -152,9 +152,9 @@ test('hanya satu kota yang bisa menjadi Kota Kapital', () => {
   const s = SIM.createState();
   for (const c of s.cities) {
     c.level = 6;
-    c.override = { houses: 80, buildings: 40 };
+    c.override = { houses: 1280, buildings: 40 };
     // rumah ditaruh langsung: tes ini hanya memeriksa aturan level
-    for (let k = 0; k < 70; k++) {
+    for (let k = 0; k < 640; k++) {
       const i = SIM.idx((c.id ? 50 : 0) + (k % 40), Math.floor(k / 40));
       s.houseAt.set(i, { i, city: c.id, level: 7, water: 70, food: 0, cloth: 0, wood: 0, dry: 0, claim: {}, gone: false });
     }
@@ -198,4 +198,11 @@ test('mobil membawa 5; konsumsi = penghuni/10 tiap 7 hari', () => {
   Object.assign(h, { level: 3, water: 20, food: 10, cloth: 5 });
   run(s, 7);
   assert.deepEqual([h.water, h.food, h.cloth], [19.4, 9.4, 4.4]);
+});
+
+test('kapasitas rumah berlipat dua dan pekerja mengikuti harga', () => {
+  assert.deepEqual(CFG.CITY_LEVELS.map((l) => l.houses), [10, 20, 40, 80, 160, 320, 640, 1280]);
+  assert.deepEqual(CFG.CITY_LEVELS.slice(1).map((l) => l.need.houses), [10, 20, 40, 80, 160, 320, 640]);
+  const workers = Object.keys(CFG.BUILDINGS).map((type) => SIM.spec({ type, level: 2 }).pop);
+  assert.deepEqual(workers, [4, 6, 8, 10, 12, 14]);
 });
