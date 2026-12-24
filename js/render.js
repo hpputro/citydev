@@ -53,20 +53,21 @@ const RENDER = (() => {
       if (s.road[SIM.idx(x, y)]) g.fillRect(sx(x), sy(y), Math.ceil(u), Math.ceil(u));
     }
     for (const h of s.houseAt.values()) {
-      const [x, y] = SIM.xy(h.i), w = u * [0, 0.52, 0.7, 0.8, 0.88, 0.96][h.level];
+      const [x, y] = SIM.xy(h.i), w = u * [0, 0.52, 0.66, 0.74, 0.8, 0.86, 0.92, 0.98][h.level];
       const px = sx(x) + (u - w) / 2, py = sy(y) + (u - w) / 2;
       if (x < offset || x >= offset + CFG.VIEW_W) continue;
       g.fillStyle = '#111'; g.fillRect(px, py, w, w);
       g.strokeStyle = s.cities[h.city].color; g.lineWidth = 1.5 * dpr; g.strokeRect(px, py, w, w);
-      g.fillStyle = '#fff'; // titik = level rumah
-      for (let k = 0; k < h.level; k++) g.fillRect(px + u * 0.06 + k * u * 0.18, py + u * 0.07, u * 0.1, u * 0.1);
-      // batang cadangan, dari bawah: air, pangan, sandang, papan
+      g.fillStyle = '#fff'; // angka = level rumah
+      g.font = `700 ${u * 0.27}px system-ui, sans-serif`; g.textAlign = 'right'; g.textBaseline = 'top';
+      g.fillText(h.level, px + w - u * 0.05, py + u * 0.04);
+      // batang cadangan, dari bawah menurut urutan CFG.RES
       Object.entries(CFG.RES).forEach(([res, { color }], k) => {
         const cap = CFG.HOUSE[h.level][res];
         if (!cap) return;
         const empty = res === 'water' && h.water <= 0;
         g.fillStyle = empty ? '#ef4444' : color;
-        g.fillRect(px + u * 0.06, py + w - u * (0.17 + k * 0.14), (w - u * 0.12) * (empty ? 1 : h[res] / cap), u * 0.1);
+        g.fillRect(px + u * 0.06, py + w - u * (0.11 + k * 0.1), (w - u * 0.12) * (empty ? 1 : h[res] / cap), u * 0.07);
       });
     }
     g.fillStyle = '#000';

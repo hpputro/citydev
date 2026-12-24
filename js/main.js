@@ -63,7 +63,7 @@
     else if (k === '-') setSpeed(speed - 1);
     else if (k === '+' || k === '=') setSpeed(speed + 1);
     else if (k === 'h') document.body.classList.toggle('nohud');
-    else if (k.length === 1 && '1234567'.includes(k)) setTool(['look', 'road', 'tower', 'farm', 'weaver', 'carpenter', 'erase'][k - 1]);
+    else if (k.length === 1 && k >= '1' && k <= '9') setTool(['look', 'road', ...Object.keys(CFG.BUILDINGS), 'erase'][k - 1]);
   });
   addEventListener('resize', RENDER.resize);
   $('build').innerHTML = '<option value="" disabled>🏗️ Bangun gedung…</option>' +

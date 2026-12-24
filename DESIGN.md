@@ -17,19 +17,22 @@
 ## Aturan prototipe
 
 **Bangunan produksi** (level 1–5): Menara Air 200 (air), Sawah 300 (pangan), Penenun 400 (sandang),
-Tukang Kayu 500 (papan). Pekerja 2 × level, mobil = level, kapasitas 40 × level, +level per detik,
+Tukang Kayu 500 (papan),
+Pabrik HP 600 (komunikasi), Pabrik Mobil 700 (transportasi). Pekerja 2 × level, mobil = level, kapasitas 40 × level, +level per detik,
 jangkauan mobil 5 + level petak jalan.
 Biaya naik level dua kali biaya sebelumnya. Bangunan tanpa biaya perawatan; hanya jalan.
 Kas bertambah 1 per penduduk tiap akhir bulan.
 
-| Rumah | Level 1 | Level 2 | Level 3 | Level 4 | Level 5 |
-|---|---|---|---|---|---|
-| Penduduk | 2 | 4 | 6 | 8 | 10 |
-| Air | 10 | 20 | 30 | 40 | 50 |
-| Pangan | - | 10 | 20 | 30 | 40 |
-| Sandang | - | - | 10 | 20 | 30 |
-| Papan | - | - | - | 10 | 20 |
-| Naik level saat | air 10 | pangan 10 | sandang 10 | papan 10 | - |
+| Rumah | Level 1 | Level 2 | Level 3 | Level 4 | Level 5 | Level 6 | Level 7 |
+|---|---|---|---|---|---|---|---|
+| Penduduk | 2 | 4 | 6 | 8 | 10 | 12 | 14 |
+| Air | 10 | 20 | 30 | 40 | 50 | 60 | 70 |
+| Pangan | - | 10 | 20 | 30 | 40 | 50 | 60 |
+| Sandang | - | - | 10 | 20 | 30 | 40 | 50 |
+| Papan | - | - | - | 10 | 20 | 30 | 40 |
+| Komunikasi | - | - | - | - | 10 | 20 | 30 |
+| Transportasi | - | - | - | - | - | 10 | 20 |
+| Naik level saat | air 10 | pangan 10 | sandang 10 | papan 10 | komunikasi 10 | transportasi 10 | - |
 
 | Balai Kota | Kapasitas rumah | Kapasitas bangunan | Syarat mencapai level ini |
 |---|---|---|---|

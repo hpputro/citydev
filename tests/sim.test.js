@@ -139,3 +139,16 @@ test('jangkauan mobil 5 + level, melebar saat naik level', () => {
   SIM.upgrade(s, t);
   assert.equal(farthest(), 7);
 });
+
+test('enam barang: rumah naik sampai level 7', () => {
+  const s = SIM.createState();
+  s.cash = 1e6;
+  const spots = [[19, 14], [20, 14], [21, 14], [19, 16], [20, 16], [21, 16]];
+  Object.keys(CFG.BUILDINGS).forEach((type, k) => {
+    const i = SIM.idx(...spots[k]);
+    assert.ok(SIM.build(s, type, i));
+    while (SIM.upgrade(s, s.towerAt.get(i)));
+  });
+  run(s, 600);
+  assert.ok(SIM.housesOf(s, s.cities[0]).some((h) => h.level === 7));
+});

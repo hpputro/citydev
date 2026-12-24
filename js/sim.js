@@ -206,7 +206,7 @@
       if (score < bestScore) { best = n; bestScore = score; }
     }
     if (best < 0) return false;
-    s.houseAt.set(best, { i: best, city: c.id, level: 1, water: 0, food: 0, cloth: 0, wood: 0, dry: 0, claim: {}, gone: false });
+    s.houseAt.set(best, { i: best, city: c.id, level: 1, water: 0, food: 0, cloth: 0, wood: 0, phone: 0, auto: 0, dry: 0, claim: {}, gone: false });
     s.houseVersion++;
     return true;
   }

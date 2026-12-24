@@ -7,7 +7,7 @@ const CFG = {
   MONTH: 30,
 
   START_CASH: 5000,
-  COST: { road: 10, tower: 200, farm: 300, weaver: 400, carpenter: 500 },
+  COST: { road: 10, tower: 200, farm: 300, weaver: 400, carpenter: 500, phone: 600, auto: 700 },
   UPGRADE_FACTOR: 2,       // biaya naik level = 2 × harga level sebelumnya
   UPKEEP: { road: 0.2 },   // per bulan; bangunan tanpa biaya perawatan
   TAX_PER_POP: 1,          // kas masuk per penduduk tiap akhir bulan
@@ -19,6 +19,8 @@ const CFG = {
     farm: { name: 'Sawah', icon: '🌾', res: 'food', base: { pop: 2, cars: 1, cap: 40, rate: 1 } },
     weaver: { name: 'Penenun', icon: '🧵', res: 'cloth', base: { pop: 2, cars: 1, cap: 40, rate: 1 } },
     carpenter: { name: 'Tukang Kayu', icon: '🪵', res: 'wood', base: { pop: 2, cars: 1, cap: 40, rate: 1 } },
+    phone: { name: 'Pabrik HP', icon: '📱', res: 'phone', base: { pop: 2, cars: 1, cap: 40, rate: 1 } },
+    auto: { name: 'Pabrik Mobil', icon: '🚗', res: 'auto', base: { pop: 2, cars: 1, cap: 40, rate: 1 } },
   },
   // barang kebutuhan rumah; warna dipakai untuk mobil dan batang cadangan
   RES: {
@@ -26,6 +28,8 @@ const CFG = {
     food: { name: 'Pangan', color: '#facc15' },
     cloth: { name: 'Sandang', color: '#f472b6' },
     wood: { name: 'Papan', color: '#c2813a' },
+    phone: { name: 'Komunikasi', color: '#4ade80' },
+    auto: { name: 'Transportasi', color: '#ef4444' },
   },
   RANGE_BASE: 5,           // jangkauan mobil = 5 + level bangunan, dihitung sepanjang jalan
   CAR_SPEED: 8,            // petak per hari (1 hari = 1 detik pada 1×)
@@ -33,15 +37,17 @@ const CFG = {
 
   // menurut level rumah
   HOUSE: [null,
-    { pop: 2, water: 10, food: 0, cloth: 0, wood: 0 },
-    { pop: 4, water: 20, food: 10, cloth: 0, wood: 0 },
-    { pop: 6, water: 30, food: 20, cloth: 10, wood: 0 },
-    { pop: 8, water: 40, food: 30, cloth: 20, wood: 10 },
-    { pop: 10, water: 50, food: 40, cloth: 30, wood: 20 },
+    { pop: 2, water: 10, food: 0, cloth: 0, wood: 0, phone: 0, auto: 0 },
+    { pop: 4, water: 20, food: 10, cloth: 0, wood: 0, phone: 0, auto: 0 },
+    { pop: 6, water: 30, food: 20, cloth: 10, wood: 0, phone: 0, auto: 0 },
+    { pop: 8, water: 40, food: 30, cloth: 20, wood: 10, phone: 0, auto: 0 },
+    { pop: 10, water: 50, food: 40, cloth: 30, wood: 20, phone: 10, auto: 0 },
+    { pop: 12, water: 60, food: 50, cloth: 40, wood: 30, phone: 20, auto: 10 },
+    { pop: 14, water: 70, food: 60, cloth: 50, wood: 40, phone: 30, auto: 20 },
   ],
   USE: 0.1,                // tiap barang terpakai per hari (1 tiap 10 detik)
   // level rumah: barang dan jumlah untuk naik ke level berikutnya
-  UPGRADE_AT: { 1: ['water', 10], 2: ['food', 10], 3: ['cloth', 10], 4: ['wood', 10] },
+  UPGRADE_AT: { 1: ['water', 10], 2: ['food', 10], 3: ['cloth', 10], 4: ['wood', 10], 5: ['phone', 10], 6: ['auto', 10] },
   LEAVE_AFTER: 60,         // hari tanpa air sebelum penghuni pergi
 
   GROW_EVERY: 3,           // hari antar percobaan tumbuh rumah
