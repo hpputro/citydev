@@ -34,14 +34,14 @@ test('menara harus di tepi jalan, dan tanpa pemilik tidak bekerja', () => {
   run(s, 1);
   const t = s.towerAt.get(SPOT);
   assert.equal(t.idle, 'belum ada pemilik');
-  assert.equal(t.water, 0);
+  assert.equal(t.stock, 0);
 });
 
 test('menara mengisi 1 air per detik, mobil mengantar 10, rumah naik ke level 2', () => {
   const [s, t, west] = withTower();
   assert.equal(t.owner, west);
   run(s, 9);
-  assert.equal(t.water, 9);
+  assert.equal(t.stock, 9);
   run(s, 40);
   assert.ok(SIM.housesOf(s, west).some((h) => h.level === 2));
   assert.ok(SIM.housesOf(s, s.cities[1]).every((h) => h.level === 1));
@@ -54,15 +54,34 @@ test('kota mencapai level 3 dengan menara yang cukup', () => {
   assert.equal(west.level, 2);
 });
 
-test('menara naik sampai level 5, biaya berlipat 2', () => {
+test('harga 200/300, naik level berlipat 2 sampai level 5', () => {
   const [s, t] = withTower();
+  assert.equal(CFG.START_CASH - s.cash, 200);
   s.cash = 100000;
   const paid = [];
-  for (let cash = s.cash; SIM.upgradeTower(s, t); cash = s.cash) paid.push(cash - s.cash);
-  assert.deepEqual(paid, [1000, 2000, 4000, 8000]);
-  assert.equal(t.level, 5);
+  for (let cash = s.cash; SIM.upgrade(s, t); cash = s.cash) paid.push(cash - s.cash);
+  assert.deepEqual(paid, [400, 800, 1600, 3200]);
+  assert.deepEqual(SIM.spec(t), { pop: 10, cars: 5, cap: 200, rate: 5 });
   assert.equal(t.cars.length, 5);
-  assert.deepEqual(SIM.towerSpec(5), { pop: 10, cars: 5, cap: 200, rate: 5, upkeep: 100 });
+});
+
+test('sawah mengantar pangan sehingga rumah naik ke level 3', () => {
+  const [s, , west] = withTower();
+  assert.ok(SIM.build(s, 'farm', SIM.idx(20, 16)));
+  run(s, 140);
+  assert.ok(SIM.housesOf(s, west).some((h) => h.level === 3));
+});
+
+test('kas bertambah dari penduduk, hanya jalan yang berbiaya', () => {
+  const [s, , west] = withTower();
+  run(s, 20);
+  const before = s.cash;
+  const pop = SIM.population(s, west) + SIM.population(s, s.cities[1]);
+  const roads = s.road.reduce((a, b) => a + b, 0);
+  run(s, 1);
+  assert.equal(s.day, 30);
+  assert.equal(s.cash, before + s.lastMonth.tax - Math.round(roads * CFG.UPKEEP.road));
+  assert.ok(Math.abs(s.lastMonth.tax - pop) <= 8);
 });
 
 test('kapasitas bangunan kota dibatasi', () => {
@@ -76,5 +95,5 @@ test('membongkar jalan tidak meninggalkan rumah terkunci', () => {
   run(s, 10.2);
   SIM.build(s, 'erase', SIM.idx(21, 15));
   SIM.update(s, 0.001);
-  assert.equal([...s.houseAt.values()].filter((h) => h.claimed).length, t.cars.filter((c) => c.house).length);
+  assert.equal([...s.houseAt.values()].filter((h) => h.claim.water).length, t.cars.filter((c) => c.house).length);
 });

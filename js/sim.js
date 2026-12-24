@@ -50,8 +50,9 @@
     if (tool === 'erase') return s.road[i] || s.towerAt.has(i) || s.houseAt.has(i) ? null : 'Tidak ada yang bisa dibongkar';
     if (!isFree(s, i)) return 'Petak sudah terisi';
     if (s.cash < CFG.COST[tool]) return 'Kas tidak cukup';
-    if (tool === 'tower') {
-      if (!nextToRoad(s, i)) return 'Menara Air harus di tepi jalan';
+    const def = CFG.BUILDINGS[tool];
+    if (def) {
+      if (!nextToRoad(s, i)) return `${def.name} harus di tepi jalan`;
       const c = ownerOf(s, i);
       if (c && buildingsOf(s, c) >= capacity(c).buildings) return `Kapasitas bangunan Kota ${c.name} penuh`;
     }
@@ -62,9 +63,9 @@
     if (whyNot(s, tool, i)) return false;
     if (tool === 'road') {
       s.road[i] = 1; s.cash -= CFG.COST.road; s.roadVersion++;
-    } else if (tool === 'tower') {
-      s.towerAt.set(i, { i, level: 1, water: 0, cars: [newCar()], tree: null, key: '', owner: null, idle: null });
-      s.cash -= CFG.COST.tower;
+    } else if (CFG.BUILDINGS[tool]) {
+      s.towerAt.set(i, { i, type: tool, level: 1, stock: 0, cars: [newCar()], tree: null, key: '', owner: null, idle: null });
+      s.cash -= CFG.COST[tool];
     } else if (tool === 'erase') {
       if (s.road[i]) { s.road[i] = 0; s.roadVersion++; }
       else if (s.towerAt.has(i)) { for (const c of s.towerAt.get(i).cars) release(c); s.towerAt.delete(i); }
@@ -75,20 +76,20 @@
     return true;
   }
 
-  const newCar = () => ({ path: null, pos: 0, back: false, house: null });
+  const newCar = () => ({ path: null, pos: 0, back: false, house: null, res: null });
   function release(car) {
-    if (car.house) car.house.claimed = false;
+    if (car.house) car.house.claim[car.res] = false;
     Object.assign(car, newCar());
   }
 
-  const towerSpec = (level) => Object.fromEntries(Object.entries(CFG.TOWER).map(([k, v]) => [k, v * level]));
-  // 500 (bangun), lalu 1.000, 2.000, 4.000, 8.000
-  const upgradeCost = (t) => CFG.COST.tower * CFG.UPGRADE_FACTOR ** t.level;
-  function upgradeTower(s, t) {
-    if (t.level >= CFG.TOWER_MAX || s.cash < upgradeCost(t)) return false;
+  const spec = (t) => Object.fromEntries(Object.entries(CFG.BUILDINGS[t.type].base).map(([k, v]) => [k, v * t.level]));
+  // dua kali biaya level sebelumnya, dimulai dari harga bangun
+  const upgradeCost = (t) => CFG.COST[t.type] * 2 ** t.level;
+  function upgrade(s, t) {
+    if (t.level >= CFG.BUILDING_MAX || s.cash < upgradeCost(t)) return false;
     s.cash -= upgradeCost(t);
     t.level++;
-    while (t.cars.length < towerSpec(t.level).cars) t.cars.push(newCar());
+    while (t.cars.length < spec(t).cars) t.cars.push(newCar());
     staff(s);
     s.changed++;
     return true;
@@ -109,7 +110,7 @@
     const used = s.cities.map(() => ({ pop: 0, n: 0 }));
     const pops = s.cities.map((c) => population(s, c));
     for (const t of s.towerAt.values()) {
-      const c = ownerOf(s, t.i), need = towerSpec(t.level).pop;
+      const c = ownerOf(s, t.i), need = spec(t).pop;
       t.owner = c;
       if (!c) t.idle = 'belum ada pemilik';
       else if (++used[c.id].n > capacity(c).buildings) t.idle = 'kapasitas bangunan kota penuh';
@@ -144,24 +145,27 @@
   }
 
   function dispatch(t, car) {
-    if (t.idle || t.water < CFG.CAR_LOAD) return;
+    if (t.idle || t.stock < CFG.CAR_LOAD) return;
+    const res = CFG.BUILDINGS[t.type].res;
     let best = null;
     for (const r of t.reach) {
       const h = r.house;
-      if (h.gone || h.claimed || h.water > CFG.HOUSE[h.level].water - CFG.CAR_LOAD) continue;
-      if (!best || h.water < best.house.water) best = r;
+      if (h.gone || h.claim[res] || h[res] > CFG.HOUSE[h.level][res] - CFG.CAR_LOAD) continue;
+      if (!best || h[res] < best.house[res]) best = r;
     }
     if (!best) return;
-    best.house.claimed = true;
-    t.water -= CFG.CAR_LOAD;
-    car.house = best.house; car.path = pathTo(t.tree, best.stop); car.pos = 0; car.back = false;
+    best.house.claim[res] = true;
+    t.stock -= CFG.CAR_LOAD;
+    Object.assign(car, { house: best.house, res, path: pathTo(t.tree, best.stop), pos: 0, back: false });
   }
 
-  // naik level diperiksa saat air tiba, sebelum sempat terpakai lagi
-  function deliver(h) {
-    h.water = Math.min(CFG.HOUSE[h.level].water, h.water + CFG.CAR_LOAD);
-    h.dry = 0; h.claimed = false;
-    if (h.level === 1 && h.water >= CFG.UPGRADE_AT) h.level = 2;
+  // naik level diperiksa saat barang tiba, sebelum sempat terpakai lagi
+  function deliver(h, res) {
+    h[res] = Math.min(CFG.HOUSE[h.level][res], h[res] + CFG.CAR_LOAD);
+    if (res === 'water') h.dry = 0;
+    h.claim[res] = false;
+    const [need, amount] = CFG.UPGRADE_AT[h.level] || [];
+    if (need && h[need] >= amount) h.level++;
   }
 
   function moveCars(s, days) {
@@ -174,7 +178,7 @@
           car.pos += CFG.CAR_SPEED * days;
           if (car.pos >= end) {
             const h = car.house;
-            if (h && !h.gone) { deliver(h); }
+            if (h && !h.gone) deliver(h, car.res);
             car.house = null; car.pos = end; car.back = true; s.changed++;
           }
         } else {
@@ -201,7 +205,7 @@
       if (score < bestScore) { best = n; bestScore = score; }
     }
     if (best < 0) return false;
-    s.houseAt.set(best, { i: best, city: c.id, level: 1, water: 0, dry: 0, claimed: false, gone: false });
+    s.houseAt.set(best, { i: best, city: c.id, level: 1, water: 0, food: 0, dry: 0, claim: {}, gone: false });
     s.houseVersion++;
     return true;
   }
@@ -223,18 +227,20 @@
   }
 
   function monthly(s) {
-    let tax = 0, towers = 0;
-    for (const h of s.houseAt.values()) tax += CFG.TAX[h.level];
-    for (const t of s.towerAt.values()) towers += towerSpec(t.level).upkeep;
+    let pop = 0;
+    for (const h of s.houseAt.values()) pop += CFG.HOUSE[h.level].pop;
     const roads = s.road.reduce((a, b) => a + b, 0);
-    s.cash += Math.round(tax - roads * CFG.UPKEEP.road - towers);
+    s.lastMonth = { tax: pop * CFG.TAX_PER_POP, roads: Math.round(roads * CFG.UPKEEP.road) };
+    s.cash += s.lastMonth.tax - s.lastMonth.roads;
   }
 
   function newDay(s) {
     s.day++;
     for (const h of [...s.houseAt.values()]) {
-      h.water = Math.max(0, h.water - CFG.HOUSE_USE);
-      if (h.water < 1e-9) h.water = 0;
+      for (const res of ['water', 'food']) {
+        h[res] = Math.max(0, h[res] - CFG.USE);
+        if (h[res] < 1e-9) h[res] = 0;
+      }
       h.dry = h.water > 0 ? 0 : h.dry + 1;
       if (h.dry >= CFG.LEAVE_AFTER) removeHouse(s, h.i);
     }
@@ -242,8 +248,8 @@
     for (const c of s.cities) updateCityLevel(s, c);
     staff(s);
     for (const t of s.towerAt.values()) {
-      const spec = towerSpec(t.level);
-      if (!t.idle) t.water = Math.min(spec.cap, t.water + spec.rate);
+      const { cap, rate } = spec(t);
+      if (!t.idle) t.stock = Math.min(cap, t.stock + rate);
     }
     if (s.day % CFG.MONTH === 0) monthly(s);
     s.changed++;
@@ -256,6 +262,6 @@
     while (s.clock >= 1) { s.clock -= 1; newDay(s); }
   }
 
-  const api = { idx, xy, neighbors, createState, build, whyNot, upgradeTower, upgradeCost, towerSpec, capacity, population, buildingsOf, staff, update, newDay, growHouse, ownerOf, housesOf, refreshTower };
+  const api = { idx, xy, neighbors, createState, build, whyNot, upgrade, upgradeCost, spec, capacity, population, buildingsOf, staff, update, newDay, growHouse, ownerOf, housesOf, refreshTower };
   if (typeof module !== 'undefined') module.exports = api; else root.SIM = api;
 })(this);

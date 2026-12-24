@@ -16,12 +16,16 @@
 
 ## Aturan prototipe
 
-**Menara Air** (level 1–5): pekerja 2 × level, mobil = level, kapasitas 40 × level, +level air/detik,
-perawatan 20 × level per bulan. Biaya bangun 500; naik level 1.000, 2.000, 4.000, 8.000.
+**Menara Air (200) dan Sawah (300)**, level 1–5: pekerja 2 × level, mobil = level, kapasitas 40 × level,
++level per detik. Biaya naik level dua kali biaya sebelumnya. Bangunan tanpa biaya perawatan; hanya jalan.
+Kas bertambah 1 per penduduk tiap akhir bulan. Aturan Sawah meniru Menara Air (sementara).
 
-| | Level 1 | Level 2 |
-|---|---|---|
-| Rumah | 2 penduduk, air 10; naik saat air 10 | 4 penduduk, air 20 (pangan 10 menyusul) |
+| Rumah | Level 1 | Level 2 | Level 3 (sementara) |
+|---|---|---|---|
+| Penduduk | 2 | 4 | 6 |
+| Air | 10 | 20 | 30 |
+| Pangan | - | 10 | 20 |
+| Naik level saat | air 10 | pangan 10 | - |
 
 | Balai Kota | Kapasitas rumah | Kapasitas bangunan | Syarat mencapai level ini |
 |---|---|---|---|

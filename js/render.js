@@ -3,7 +3,7 @@
 const RENDER = (() => {
   const canvas = document.getElementById('map'), ctx = canvas.getContext('2d');
   const still = document.createElement('canvas'), sg = still.getContext('2d');
-  const car = document.createElement('canvas');
+  const cars = { water: document.createElement('canvas'), food: document.createElement('canvas') };
   let T = 30, dpr = 1, key = '';
 
   function resize() {
@@ -17,15 +17,18 @@ const RENDER = (() => {
     key = '';
   }
 
-  // kotak biru muda + segitiga putih sebagai depan, menghadap ke kanan
+  // kotak + segitiga putih sebagai depan, menghadap ke kanan; biru = air, kuning = pangan
   function makeCarSprite() {
     const u = T * dpr, w = u * 0.55, h = u * 0.32;
-    car.width = Math.ceil(w) + 2; car.height = Math.ceil(h) + 2;
-    const g = car.getContext('2d');
-    g.fillStyle = '#22c3ee';
-    g.fillRect(1, 1, w * 0.65, h);
-    g.fillStyle = '#fff';
-    g.beginPath(); g.moveTo(1 + w * 0.65, 1); g.lineTo(1 + w, 1 + h / 2); g.lineTo(1 + w * 0.65, 1 + h); g.fill();
+    for (const [res, color] of [['water', '#22c3ee'], ['food', '#facc15']]) {
+      const car = cars[res];
+      car.width = Math.ceil(w) + 2; car.height = Math.ceil(h) + 2;
+      const g = car.getContext('2d');
+      g.fillStyle = color;
+      g.fillRect(1, 1, w * 0.65, h);
+      g.fillStyle = '#fff';
+      g.beginPath(); g.moveTo(1 + w * 0.65, 1); g.lineTo(1 + w, 1 + h / 2); g.lineTo(1 + w * 0.65, 1 + h); g.fill();
+    }
   }
 
   function drawStill(s, offset) {
@@ -50,7 +53,7 @@ const RENDER = (() => {
       if (s.road[SIM.idx(x, y)]) g.fillRect(sx(x), sy(y), Math.ceil(u), Math.ceil(u));
     }
     for (const h of s.houseAt.values()) {
-      const [x, y] = SIM.xy(h.i), w = u * (h.level === 1 ? 0.52 : 0.76);
+      const [x, y] = SIM.xy(h.i), w = u * [0, 0.52, 0.76, 0.92][h.level];
       const px = sx(x) + (u - w) / 2, py = sy(y) + (u - w) / 2;
       if (x < offset || x >= offset + CFG.VIEW_W) continue;
       g.fillStyle = '#111'; g.fillRect(px, py, w, w);
@@ -59,13 +62,17 @@ const RENDER = (() => {
       for (let k = 0; k < h.level; k++) g.fillRect(px + u * 0.06 + k * u * 0.18, py + u * 0.07, u * 0.1, u * 0.1);
       g.fillStyle = h.water > 0 ? '#3b9dff' : '#ef4444'; // batang cadangan air
       g.fillRect(px + u * 0.06, py + w - u * 0.17, (w - u * 0.12) * (h.water > 0 ? h.water / CFG.HOUSE[h.level].water : 1), u * 0.1);
+      if (h.level > 1) { // batang cadangan pangan
+        g.fillStyle = '#facc15';
+        g.fillRect(px + u * 0.06, py + w - u * 0.31, (w - u * 0.12) * h.food / CFG.HOUSE[h.level].food, u * 0.1);
+      }
     }
     g.fillStyle = '#000';
     for (const t of s.towerAt.values()) {
       const [x, y] = SIM.xy(t.i), owner = t.owner;
       g.fillStyle = '#fff'; g.fillRect(sx(x), sy(y), u, u);
       g.strokeStyle = owner ? owner.color : '#8a94a6'; g.lineWidth = 2.5 * dpr; g.strokeRect(sx(x), sy(y), u, u);
-      g.fillStyle = '#000'; icon('💧', x, y);
+      g.fillStyle = '#000'; icon(CFG.BUILDINGS[t.type].icon, x, y);
       if (t.level > 1) { g.fillStyle = '#1d6fd6'; g.font = `700 ${u * 0.36}px system-ui`; g.fillText(t.level, sx(x) + u * 0.82, sy(y) + u * 0.78); }
       if (t.idle) { g.fillStyle = 'rgba(70,70,70,.55)'; g.fillRect(sx(x), sy(y), u, u); }
     }
@@ -93,7 +100,8 @@ const RENDER = (() => {
       const cx = (x - offset + 0.5 + Math.sin(ang) * lane) * u;
       const cy = (ay + (by - ay) * f + 0.5 - Math.cos(ang) * lane) * u;
       ctx.setTransform(Math.cos(ang), Math.sin(ang), -Math.sin(ang), Math.cos(ang), cx, cy);
-      ctx.drawImage(car, -car.width / 2, -car.height / 2);
+      const img = cars[c.res];
+      ctx.drawImage(img, -img.width / 2, -img.height / 2);
     }
     ctx.setTransform(1, 0, 0, 1, 0, 0);
   }
@@ -116,7 +124,7 @@ const RENDER = (() => {
     const dot = (i, color) => { const [x, y] = SIM.xy(i); g.fillStyle = color; g.fillRect(x * k, y * k, k, k); };
     s.road.forEach((r, i) => r && dot(i, '#4a5260'));
     for (const h of s.houseAt.values()) dot(h.i, s.cities[h.city].color);
-    for (const t of s.towerAt.values()) dot(t.i, '#1d6fd6');
+    for (const t of s.towerAt.values()) dot(t.i, t.type === 'farm' ? '#8a6d00' : '#1d6fd6');
     g.strokeStyle = '#000'; g.lineWidth = 3; g.strokeRect(offset * k, 1, CFG.VIEW_W * k, mini.height - 2);
   }
 

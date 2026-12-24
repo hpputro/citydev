@@ -7,25 +7,29 @@ const CFG = {
   MONTH: 30,
 
   START_CASH: 5000,
-  COST: { road: 10, tower: 500 },
+  COST: { road: 10, tower: 200, farm: 300 },
   UPGRADE_FACTOR: 2,       // biaya naik level = 2 × harga level sebelumnya
-  UPKEEP: { road: 0.2 },   // per bulan
-  TAX: [0, 2, 4],          // per rumah per bulan, menurut level rumah
+  UPKEEP: { road: 0.2 },   // per bulan; bangunan tanpa biaya perawatan
+  TAX_PER_POP: 1,          // kas masuk per penduduk tiap akhir bulan
 
-  // Menara Air: semua angka dikalikan level
-  TOWER_MAX: 5,
-  TOWER: { pop: 2, cars: 1, cap: 40, rate: 1, upkeep: 20 },
+  // Bangunan produksi: semua angka di `base` dikalikan level
+  BUILDING_MAX: 5,
+  BUILDINGS: {
+    tower: { name: 'Menara Air', icon: '💧', res: 'water', base: { pop: 2, cars: 1, cap: 40, rate: 1 } },
+    farm: { name: 'Sawah', icon: '🌾', res: 'food', base: { pop: 2, cars: 1, cap: 40, rate: 1 } },
+  },
   TOWER_RANGE: 20,         // jangkauan menara, dihitung sepanjang jalan
   CAR_SPEED: 8,            // petak per hari (1 hari = 1 detik pada 1×)
-  CAR_LOAD: 10,            // air per sekali antar
+  CAR_LOAD: 10,            // muatan sekali antar
 
   // menurut level rumah
   HOUSE: [null,
-    { pop: 2, water: 10 },
-    { pop: 4, water: 20 }, // pangan (10) menyusul bersama sumbernya
+    { pop: 2, water: 10, food: 0 },
+    { pop: 4, water: 20, food: 10 },
+    { pop: 6, water: 30, food: 20 }, // nilai sementara
   ],
-  HOUSE_USE: 0.1,          // air terpakai per hari (1 air tiap 10 detik)
-  UPGRADE_AT: 10,          // air agar rumah level 1 naik ke level 2
+  USE: 0.1,                // air dan pangan terpakai per hari (1 tiap 10 detik)
+  UPGRADE_AT: { 1: ['water', 10], 2: ['food', 10] }, // level rumah: syarat naik
   LEAVE_AFTER: 60,         // hari tanpa air sebelum penghuni pergi
 
   GROW_EVERY: 3,           // hari antar percobaan tumbuh rumah

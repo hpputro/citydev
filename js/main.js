@@ -12,7 +12,7 @@
 
   function act(i) {
     if (tool === 'look') selected = i;
-    else if (!SIM.build(s, tool, i) && tool === 'tower') toast(SIM.whyNot(s, tool, i));
+    else if (!SIM.build(s, tool, i) && CFG.BUILDINGS[tool]) toast(SIM.whyNot(s, tool, i));
   }
 
   let toastTimer;
@@ -49,7 +49,7 @@
     const r = $('mini').getBoundingClientRect(), x = (e.clientX - r.left) / r.width * CFG.W;
     jump(Math.round((x - CFG.VIEW_W / 2) / CFG.STEP) * CFG.STEP);
   };
-  $('upgrade').onclick = () => { const t = s.towerAt.get(selected); if (t) SIM.upgradeTower(s, t); };
+  $('upgrade').onclick = () => { const t = s.towerAt.get(selected); if (t) SIM.upgrade(s, t); };
   // fokus tombol dilepas supaya Spasi selalu berarti pause
   document.addEventListener('click', (e) => { if (e.target.tagName === 'BUTTON') e.target.blur(); });
   addEventListener('keydown', (e) => {
@@ -60,7 +60,7 @@
     else if (k === '-') setSpeed(speed - 1);
     else if (k === '+' || k === '=') setSpeed(speed + 1);
     else if (k === 'h') document.body.classList.toggle('nohud');
-    else if ('1234'.includes(k)) setTool(['look', 'road', 'tower', 'erase'][k - 1]);
+    else if ('12345'.includes(k)) setTool(['look', 'road', 'tower', 'farm', 'erase'][k - 1]);
   });
   addEventListener('resize', RENDER.resize);
 
@@ -71,17 +71,18 @@
     const c = s.cities.find((o) => o.center === selected);
     let text = '';
     if (h) text = `<b>Rumah level ${h.level}</b><br>Kota ${s.cities[h.city].name}<br>Penduduk ${CFG.HOUSE[h.level].pop}<br>Air ${h.water.toFixed(1)} / ${CFG.HOUSE[h.level].water}` +
-      (h.level === 1 ? `<br>Naik level saat air ${CFG.UPGRADE_AT}` : '');
+      (h.level > 1 ? `<br>Pangan ${h.food.toFixed(1)} / ${CFG.HOUSE[h.level].food}` : '') +
+      (CFG.UPGRADE_AT[h.level] ? `<br>Naik level saat ${h.level === 1 ? 'air' : 'pangan'} ${CFG.UPGRADE_AT[h.level][1]}` : '');
     else if (t) {
       SIM.refreshTower(s, t);
-      const spec = SIM.towerSpec(t.level);
-      text = `<b>Menara Air level ${t.level}</b><br>Pemilik: ${t.owner ? 'Kota ' + t.owner.name : 'belum ada'}<br>` +
-        `${t.idle ? '⛔ Berhenti: ' + t.idle : '✅ Bekerja'}<br>Air ${Math.floor(t.water)} / ${spec.cap} (+${spec.rate}/detik)<br>` +
+      const spec = SIM.spec(t), def = CFG.BUILDINGS[t.type];
+      text = `<b>${def.name} level ${t.level}</b><br>Pemilik: ${t.owner ? 'Kota ' + t.owner.name : 'belum ada'}<br>` +
+        `${t.idle ? '⛔ Berhenti: ' + t.idle : '✅ Bekerja'}<br>${def.res === 'water' ? 'Air' : 'Pangan'} ${Math.floor(t.stock)} / ${spec.cap} (+${spec.rate}/detik)<br>` +
         `Pekerja ${spec.pop} · Mobil ${t.cars.length}<br>Rumah terjangkau ${t.reach.length}`;
     } else if (c) text = `<b>Pusat Kota ${c.name}</b>`;
     box.hidden = !text;
     $('info-text').innerHTML = text;
-    const upgradable = t && t.level < CFG.TOWER_MAX;
+    const upgradable = t && t.level < CFG.BUILDING_MAX;
     $('upgrade').hidden = !upgradable;
     if (upgradable) {
       $('upgrade').textContent = `⬆ Naik level (${SIM.upgradeCost(t).toLocaleString('id-ID')})`;
@@ -92,6 +93,8 @@
   function hud() {
     $('cash').textContent = Math.round(s.cash).toLocaleString('id-ID');
     $('date').textContent = `Bulan ${Math.floor(s.day / CFG.MONTH) + 1}, hari ${s.day % CFG.MONTH + 1}`;
+    for (const k in CFG.COST) $(`c-${k}`).textContent = CFG.COST[k];
+    $('month').textContent = s.lastMonth ? `bulan lalu +${s.lastMonth.tax} penduduk, −${s.lastMonth.roads} jalan` : '';
     $('pause').textContent = paused ? '▶ Lanjut' : '⏸ Pause';
     $('speed').textContent = `Kecepatan ${speed + 1}`;
     $('cities').innerHTML = s.cities.map((c) => {
@@ -142,8 +145,8 @@
     }
     // mobil dan air tambahan hanya untuk uji beban
     for (const t of s.towerAt.values()) {
-      t.water = 1e6;
-      while (t.cars.length < 8) t.cars.push({ path: null, pos: 0, back: false, house: null });
+      t.stock = 1e6;
+      while (t.cars.length < 8) t.cars.push({ path: null, pos: 0, back: false, house: null, res: null });
     }
   }
 
