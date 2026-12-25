@@ -76,7 +76,7 @@ const CFG = {
   ],
   // tiap USE_EVERY hari, tiap barang berkurang sebanyak kapasitasnya / USE_DIVISOR
   USE_EVERY: 7,
-  USE_DIVISOR: 50,
+  USE_DIVISOR: 100,
   // rumah naik level saat SEMUA barangnya mencapai porsi ini dari kapasitas (9, 18, 27, ...)
   UPGRADE_RATIO: 0.9,
   LEAVE_AFTER: 60,         // hari tanpa air sebelum penghuni pergi

@@ -66,7 +66,7 @@ tujuan (gedung produksi atau Pasar; gedung produksi hanya menerima barang yang d
 - Bangunan tanpa pemilik atau kekurangan pekerja berhenti bekerja.
 - Peta prototipe 96 × 30, dua wilayah, tiga posisi layar.
 
-Konsumsi: tiap 7 hari, tiap barang di rumah berkurang sebanyak kapasitasnya / 50.
+Konsumsi: tiap 7 hari, tiap barang di rumah berkurang sebanyak kapasitasnya / 100.
 
 Mobil sejalur antre (tidak menumpuk); yang macet lebih dari 6 hari memaksa lewat.
 

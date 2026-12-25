@@ -193,7 +193,7 @@ test('enam barang: rumah naik sampai level 7', () => {
   assert.ok(SIM.housesOf(s, s.cities[0]).some((h) => h.level === 7));
 });
 
-test('mobil membawa 4 + level; konsumsi = kapasitas/50 tiap 7 hari', () => {
+test('mobil membawa 4 + level; konsumsi = kapasitas/100 tiap 7 hari', () => {
   const [s, t] = withTower();
   run(s, 10);
   assert.ok(t.cars.every((c) => !c.house || c.load <= SIM.carLoad(t)));
@@ -202,7 +202,7 @@ test('mobil membawa 4 + level; konsumsi = kapasitas/50 tiap 7 hari', () => {
   s.towerAt.clear();
   Object.assign(h, { level: 3, water: 20, food: 10, cloth: 5 });
   run(s, 7);
-  assert.deepEqual([h.water, h.food, h.cloth], [19.4, 9.6, 4.8]);
+  assert.deepEqual([h.water, h.food, h.cloth], [19.7, 9.8, 4.9]);
 });
 
 test('kapasitas rumah naik 1,75 kali dan pekerja mengikuti harga', () => {
