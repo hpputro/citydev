@@ -14,17 +14,30 @@ const crowd = (s, n) => {
   s.houseVersion++;
   SIM.staff(s);
 };
+// peta datar tetap untuk menguji aturan: dua kota, jalan berbentuk tambah, tanpa terain
+const flat = () => {
+  const s = SIM.createState(1);
+  s.terrain.fill(0);
+  s.road.fill(0);
+  s.cities.length = 2;
+  [22, 73].forEach((x, id) => {
+    s.cities[id].center = SIM.idx(x, 14);
+    for (let k = -3; k <= 3; k++) { s.road[SIM.idx(x + k, 15)] = 1; s.road[SIM.idx(x + 1, 14 + k)] = 1; }
+    s.road[SIM.idx(x, 14)] = 0;
+  });
+  return s;
+};
 const run = (s, days) => { for (let k = 0; k < days * 20; k++) SIM.update(s, 0.05); };
 const SPOT = SIM.idx(19, 16);
 const withTower = () => {
-  const s = SIM.createState();
+  const s = flat();
   run(s, 9);
   assert.ok(SIM.build(s, 'tower', SPOT));
   return [s, s.towerAt.get(SPOT), s.cities[0]];
 };
 
 test('tanpa air, desa mencapai 10 rumah lalu naik level', () => {
-  const s = SIM.createState();
+  const s = flat();
   run(s, 33);
   for (const c of s.cities) {
     assert.equal(c.level, 1);
@@ -33,13 +46,13 @@ test('tanpa air, desa mencapai 10 rumah lalu naik level', () => {
 });
 
 test('rumah tidak melebihi kapasitas kota', () => {
-  const s = SIM.createState();
+  const s = flat();
   for (let k = 0; k < 50; k++) SIM.growHouse(s, s.cities[0]);
   assert.equal(SIM.housesOf(s, s.cities[0]).length, 10);
 });
 
 test('menara harus di tepi jalan, dan tanpa pemilik tidak bekerja', () => {
-  const s = SIM.createState();
+  const s = flat();
   assert.equal(SIM.build(s, 'tower', SIM.idx(0, 0)), false);
   assert.ok(SIM.build(s, 'tower', SPOT));
   run(s, 1);
@@ -89,27 +102,20 @@ test('di Tanah mentok level 3', () => {
 });
 
 test('gedung tidak bisa di terain lain, rumah hanya di Tanah, jembatan lebih mahal', () => {
-  const s = SIM.createState();
+  const s = flat();
   s.cash = 100000;
-  const forest = s.terrain.indexOf(SIM.terrainIndex('forest'));
+  const forest = SIM.idx(5, 3), water = SIM.idx(8, 3);
+  s.terrain[forest] = SIM.terrainIndex('forest');
+  s.terrain[water] = SIM.terrainIndex('water');
   assert.match(SIM.whyNot(s, 'tower', forest) || '', /tepi jalan|hanya bisa/);
   s.terrain[SPOT] = SIM.terrainIndex('forest');
   assert.match(SIM.whyNot(s, 'tower', SPOT), /hanya bisa di Tanah atau Perairan/);
   assert.equal(SIM.whyNot(s, 'carpenter', SPOT), null);
   for (const c of s.cities) { c.override = { houses: 80, buildings: 40 }; for (let k = 0; k < 80; k++) SIM.growHouse(s, c); }
   assert.ok([...s.houseAt.keys()].every((i) => s.terrain[i] === 0));
-  const water = s.terrain.indexOf(SIM.terrainIndex('water'));
   const cash = s.cash;
   assert.ok(SIM.build(s, 'road', water));
   assert.equal(cash - s.cash, CFG.COST.bridge);
-});
-
-test('tiap kota punya keenam terain', () => {
-  const s = SIM.createState();
-  for (const half of [0, 1]) {
-    const found = new Set([...s.terrain].filter((t, i) => (i % CFG.W < CFG.W / 2 ? 0 : 1) === half));
-    assert.equal(found.size, CFG.TERRAIN.length);
-  }
 });
 
 test('sawah mengantar pangan sehingga rumah naik ke level 3', () => {
@@ -148,7 +154,7 @@ test('membongkar jalan tidak meninggalkan rumah terkunci', () => {
 });
 
 test('empat barang: rumah naik sampai level 5 dan kota sampai level 4', () => {
-  const s = SIM.createState();
+  const s = flat();
   s.cash = 100000;
   const west = s.cities[0];
   for (let x = 26; x <= 36; x++) SIM.build(s, 'road', SIM.idx(x, 15));
@@ -163,7 +169,7 @@ test('empat barang: rumah naik sampai level 5 dan kota sampai level 4', () => {
 });
 
 test('hanya satu kota yang bisa menjadi Kota Kapital', () => {
-  const s = SIM.createState();
+  const s = flat();
   for (const c of s.cities) {
     c.level = 6;
     c.override = { houses: 503, buildings: 40 };
@@ -178,7 +184,7 @@ test('hanya satu kota yang bisa menjadi Kota Kapital', () => {
 });
 
 test('jangkauan mobil 5 + level, melebar saat naik level', () => {
-  const s = SIM.createState();
+  const s = flat();
   s.cash = 100000;
   for (let x = 26; x <= 40; x++) SIM.build(s, 'road', SIM.idx(x, 15));
   SIM.build(s, 'tower', SPOT);
@@ -190,7 +196,7 @@ test('jangkauan mobil 5 + level, melebar saat naik level', () => {
 });
 
 test('enam barang: rumah naik sampai level 7', () => {
-  const s = SIM.createState();
+  const s = flat();
   s.cash = 1e6;
   const spots = [[19, 14], [20, 14], [21, 14], [19, 16], [20, 16], [21, 16]];
   crowd(s, 48);
@@ -231,7 +237,7 @@ test('kapasitas kelipatan 10, syarat naik level kelipatan 9', () => {
 
 // Menara Air di kiri, lalu jalan lurus ke Kargo dan Pasar; rumah ditaruh di dekat Pasar saja
 const logistics = () => {
-  const s = SIM.createState();
+  const s = flat();
   s.cash = 1e6;
   s.terrain.fill(0);
   for (let x = 26; x <= 44; x++) SIM.build(s, 'road', SIM.idx(x, 15));
@@ -319,7 +325,7 @@ test('kapasitas gedung kota = 5 x level + level', () => {
 // mobil buatan yang menempuh ruas lurus di baris 15
 const lane = (xs) => xs.map((x) => SIM.idx(x, 15));
 const trafficState = (cars) => {
-  const s = SIM.createState();
+  const s = flat();
   const home = SIM.idx(0, 0);
   const tower = { i: home, type: 'tower', level: 1, stock: 0, cars: [], routes: [], key: '', tree: null, reach: [], idle: 'uji' };
   s.towerAt.set(home, tower);

@@ -18,6 +18,7 @@ small{opacity:.6;}
 #orders{display:flex;flex-direction:column;gap:4px;margin:4px 0;}
 #orders[hidden]{display:none;}
 #info{right:6px;top:52px;line-height:1.6;min-width:170px;}
-#nav{right:6px;bottom:6px;display:grid;grid-template-columns:auto auto auto;gap:6px;align-items:center;}
-#mini{width:192px;height:60px;cursor:pointer;}
-#perf{grid-column:1/-1;font-size:11px;opacity:.65;text-align:right;}
+#nav{right:6px;bottom:6px;display:grid;grid-template-areas:". up ." "left mini right" ". down ." "perf perf perf";gap:4px;align-items:center;justify-items:center;}
+#up{grid-area:up;}#down{grid-area:down;}#left{grid-area:left;}#right{grid-area:right;}
+#mini{grid-area:mini;width:192px;height:120px;cursor:pointer;}
+#perf{grid-area:perf;justify-self:end;font-size:11px;opacity:.65;text-align:right;}

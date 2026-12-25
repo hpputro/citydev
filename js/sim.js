@@ -2,6 +2,7 @@
 (function (root) {
   const CFG = typeof module !== 'undefined' ? require('./config.js') : root.CFG_REF;
   const { W, H } = CFG;
+  const MAPGEN = typeof module !== 'undefined' ? require('./mapgen.js') : root.MAPGEN;
   const N = W * H;
   const idx = (x, y) => y * W + x;
   const xy = (i) => [i % W, (i / W) | 0];
@@ -33,11 +34,6 @@
   const nextToRoad = (s, i) => neighbors(i).some((n) => s.road[n]);
 
   const terrainIndex = (id) => CFG.TERRAIN.findIndex((t) => t.id === id);
-  function paint(s, kind, cx, cy, rx, ry) {
-    for (let y = Math.max(0, cy - ry); y <= Math.min(H - 1, cy + ry); y++)
-      for (let x = Math.max(0, cx - rx); x <= Math.min(W - 1, cx + rx); x++)
-        if (((x - cx) / (rx + 0.5)) ** 2 + ((y - cy) / (ry + 0.5)) ** 2 <= 1) s.terrain[idx(x, y)] = terrainIndex(kind);
-  }
   const terrainAt = (s, i) => CFG.TERRAIN[s.terrain[i]];
   const roadCost = (s, i) => (terrainAt(s, i).id === 'water' ? CFG.COST.bridge : CFG.COST.road);
   const onTerrain = (s, t) => terrainAt(s, t.i).id === CFG.BUILDINGS[t.type].terrain;
@@ -46,20 +42,13 @@
     : onTerrain(s, t) ? CFG.BUILDING_MAX.terrain : CFG.BUILDING_MAX.land);
   const rate = (s, t) => (onTerrain(s, t) ? CFG.TERRAIN_RATE.base + CFG.TERRAIN_RATE.perLevel * t.level : spec(t).rate);
 
-  function createState() {
-    const s = {
-      road: new Uint8Array(N), terrain: new Uint8Array(N), houseAt: new Map(), towerAt: new Map(), cities: [],
+  function createState(seed = Math.floor(Math.random() * 1e9)) {
+    const { terrain, road, centers } = MAPGEN(seed);
+    return {
+      seed, road, terrain, houseAt: new Map(), towerAt: new Map(),
+      cities: CFG.CITIES.map(([name, color], id) => ({ id, name, color, center: centers[id], level: 0 })),
       cash: CFG.START_CASH, day: 0, dirtyStaff: false, clock: 0, roadVersion: 1, houseVersion: 1, changed: 1,
     };
-    [['Barat', '#f97316', 22], ['Timur', '#a855f7', 73]].forEach(([name, color, x], id) => {
-      const y = 14, center = idx(x, y);
-      s.cities.push({ id, name, color, center, level: 0 });
-      const out = id === 0 ? 1 : -1; // Timur adalah cermin Barat
-      for (const [kind, dx, dy, rx, ry] of [...CFG.PATCHES, ...CFG.CITY_PATCHES[id]]) paint(s, kind, x + out * dx, y + dy, rx, ry);
-      for (let k = -3; k <= 3; k++) { s.road[idx(x + k, y + 1)] = 1; s.road[idx(x + 1, y + k)] = 1; }
-      s.road[center] = 0;
-    });
-    return s;
   }
 
   /** Alasan sebuah petak tidak bisa dibangun, atau null kalau bisa. */

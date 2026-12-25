@@ -1,8 +1,10 @@
 // Semua angka penyetelan ada di sini.
 const CFG = {
-  W: 96, H: 30,            // ukuran peta (petak)
+  W: 96, H: 60,            // ukuran peta (petak)
   VIEW_W: 48,              // lebar satu layar (petak)
-  STEP: 24,                // geser setengah layar
+  VIEW_H: 30,
+  STEP_X: 24,              // geser setengah layar
+  STEP_Y: 15,
   DAY_SECONDS: 1,          // 1 hari = 1 detik pada 1×
   MONTH: 30,
 
@@ -40,16 +42,8 @@ const CFG = {
     { id: 'mountain', name: 'Pegunungan', color: '#aaa49b' },
     { id: 'basin', name: 'Cekungan', color: '#9a8069' },
   ],
-  // petak terain di sekitar tiap kota: [id, dx, dy, rx, ry]; dx negatif = menjauhi tengah peta
-  PATCHES: [
-    ['water', -10, 0, 3, 5], ['paddy', 0, 10, 6, 3], ['plantation', 0, -9, 6, 3],
-    ['mountain', -12, -9, 4, 3],
-  ],
-  // ketimpangan antarwilayah: Barat kaya hutan, Timur kaya cekungan minyak
-  CITY_PATCHES: [
-    [['forest', 10, -6, 5, 4], ['basin', 10, 8, 3, 2]],
-    [['forest', 10, -6, 3, 2], ['basin', 10, 8, 5, 4]],
-  ],
+  // empat wilayah, masing-masing satu kota
+  CITIES: [['Barat Laut', '#f97316'], ['Timur Laut', '#a855f7'], ['Barat Daya', '#dc2626'], ['Tenggara', '#0d9488']],
   // barang kebutuhan rumah; warna dipakai untuk mobil dan batang cadangan
   RES: {
     water: { name: 'Air', color: '#22c3ee' },

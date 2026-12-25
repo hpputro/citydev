@@ -34,7 +34,6 @@ Kas bertambah 1 per penduduk tiap akhir bulan.
 | Cekungan | Pabrik Mobil |
 
 Rumah hanya tumbuh di Tanah. Jalan bisa melewati semua terain; di Perairan jadi jembatan (50).
-Tiap wilayah punya keenam terain; Barat lebih luas hutannya, Timur lebih luas cekungannya.
 
 **Pasar (300):** menyimpan semua barang (kapasitas 10 × level per jenis), mengantar ke rumah; mobil = level,
 jangkauan selalu 5. **Kargo (400):** satu rute per level (mobil = level), muatan 4 + level; asal dan
@@ -64,7 +63,11 @@ tujuan (gedung produksi atau Pasar; gedung produksi hanya menerima barang yang d
 
 - Level rumah dan kota tidak turun. Kapasitas mobil 4 + level bangunan; hanya mengambil sebanyak kekurangan rumah. Jalan tidak dihitung sebagai bangunan.
 - Bangunan tanpa pemilik atau kekurangan pekerja berhenti bekerja.
-- Peta prototipe 96 × 30, dua wilayah, tiga posisi layar.
+- Peta prototipe 96 × 60, empat wilayah, 3 × 3 posisi layar.
+
+**Peta acak:** posisi pusat kota dan jalan awal acak; sungai berkelok dari tiap pojok ke tengah, kadang dengan
+laut di pojok. Perairan dan Persawahan ada di semua wilayah (kecil sampai besar); tiap wilayah hanya mendapat
+dua dari Perkebunan, Hutan, Pegunungan, Cekungan, digilir sehingga masing-masing ada di dua wilayah.
 
 Konsumsi: tiap 7 hari, tiap barang di rumah berkurang sebanyak kapasitasnya / 100.
 

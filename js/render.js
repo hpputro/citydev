@@ -9,11 +9,11 @@ const RENDER = (() => {
 
   function resize() {
     dpr = window.devicePixelRatio || 1;
-    T = Math.min(innerWidth / CFG.VIEW_W, innerHeight / CFG.H);
+    T = Math.min(innerWidth / CFG.VIEW_W, innerHeight / CFG.VIEW_H);
     canvas.style.width = `${T * CFG.VIEW_W}px`;
-    canvas.style.height = `${T * CFG.H}px`;
+    canvas.style.height = `${T * CFG.VIEW_H}px`;
     canvas.width = still.width = Math.round(T * CFG.VIEW_W * dpr);
-    canvas.height = still.height = Math.round(T * CFG.H * dpr);
+    canvas.height = still.height = Math.round(T * CFG.VIEW_H * dpr);
     makeCarSprite();
     key = '';
   }
@@ -36,28 +36,33 @@ const RENDER = (() => {
     }
   }
 
-  function drawStill(s, offset) {
+  const visible = (view, x, y, m = 0) =>
+    x >= view.x - m && x < view.x + CFG.VIEW_W + m && y >= view.y - m && y < view.y + CFG.VIEW_H + m;
+
+  function drawStill(s, view) {
     const g = sg, u = T * dpr;
-    const sx = (x) => (x - offset) * u, sy = (y) => y * u;
+    const sx = (x) => (x - view.x) * u, sy = (y) => (y - view.y) * u;
     const icon = (ch, x, y) => {
       g.font = `${u * 0.72}px system-ui, sans-serif`;
       g.textAlign = 'center'; g.textBaseline = 'middle';
       g.fillText(ch, sx(x) + u / 2, sy(y) + u * 0.54);
     };
     g.fillStyle = CFG.TERRAIN[0].color; g.fillRect(0, 0, still.width, still.height);
-    for (let y = 0; y < CFG.H; y++) for (let x = offset; x < offset + CFG.VIEW_W; x++) {
+    for (let y = view.y; y < view.y + CFG.VIEW_H; y++) for (let x = view.x; x < view.x + CFG.VIEW_W; x++) {
       const t = s.terrain[SIM.idx(x, y)];
       if (t) { g.fillStyle = CFG.TERRAIN[t].color; g.fillRect(sx(x), sy(y), Math.ceil(u), Math.ceil(u)); }
     }
     g.strokeStyle = 'rgba(0,0,0,.07)'; g.lineWidth = 1;
     g.beginPath();
     for (let x = 0; x <= CFG.VIEW_W; x++) { g.moveTo(x * u, 0); g.lineTo(x * u, still.height); }
-    for (let y = 0; y <= CFG.H; y++) { g.moveTo(0, y * u); g.lineTo(still.width, y * u); }
+    for (let y = 0; y <= CFG.VIEW_H; y++) { g.moveTo(0, y * u); g.lineTo(still.width, y * u); }
     g.stroke();
-    // batas wilayah barat/timur
-    g.fillStyle = 'rgba(0,0,0,.35)'; g.fillRect(sx(CFG.W / 2) - dpr, 0, 2 * dpr, still.height);
+    // batas antar wilayah
+    g.fillStyle = 'rgba(0,0,0,.35)';
+    g.fillRect(sx(CFG.W / 2) - dpr, 0, 2 * dpr, still.height);
+    g.fillRect(0, sy(CFG.H / 2) - dpr, still.width, 2 * dpr);
 
-    for (let y = 0; y < CFG.H; y++) for (let x = offset; x < offset + CFG.VIEW_W; x++) {
+    for (let y = view.y; y < view.y + CFG.VIEW_H; y++) for (let x = view.x; x < view.x + CFG.VIEW_W; x++) {
       const i = SIM.idx(x, y);
       if (!s.road[i]) continue;
       // di perairan jalan digambar sebagai jembatan, airnya masih terlihat di tepi
@@ -68,7 +73,7 @@ const RENDER = (() => {
     for (const h of s.houseAt.values()) {
       const [x, y] = SIM.xy(h.i), w = u * [0, 0.52, 0.66, 0.74, 0.8, 0.86, 0.92, 0.98][h.level];
       const px = sx(x) + (u - w) / 2, py = sy(y) + (u - w) / 2;
-      if (x < offset || x >= offset + CFG.VIEW_W) continue;
+      if (!visible(view, x, y)) continue;
       g.fillStyle = '#111'; g.fillRect(px, py, w, w);
       g.strokeStyle = s.cities[h.city].color; g.lineWidth = 1.5 * dpr; g.strokeRect(px, py, w, w);
       g.fillStyle = '#fff'; // angka = level rumah
@@ -99,7 +104,7 @@ const RENDER = (() => {
     }
   }
 
-  function drawCars(s, offset) {
+  function drawCars(s, view) {
     const u = T * dpr;
     for (const t of s.towerAt.values()) for (const c of t.cars) {
       if (!c.path || c.path.length === 0) continue;
@@ -108,14 +113,14 @@ const RENDER = (() => {
       const a = Math.min(end, Math.floor(c.pos)), b = Math.min(end, a + 1), f = c.pos - a;
       let [ax, ay] = SIM.xy(c.path[a]), [bx, by] = SIM.xy(c.path[b]);
       const x = ax + (bx - ax) * f;
-      if (x < offset - 1 || x > offset + CFG.VIEW_W) continue;
+      if (!visible(view, x, ay, 1)) continue;
       // arah hadap: di ujung rute pakai ruas sebelumnya
       let dx = bx - ax, dy = by - ay;
       if (!dx && !dy && a > 0) { const [px, py] = SIM.xy(c.path[a - 1]); dx = ax - px; dy = ay - py; }
       if (c.back) { dx = -dx; dy = -dy; }
       const ang = Math.atan2(dy, dx), lane = 0.2; // lajur kiri
-      const cx = (x - offset + 0.5 + Math.sin(ang) * lane) * u;
-      const cy = (ay + (by - ay) * f + 0.5 - Math.cos(ang) * lane) * u;
+      const cx = (x - view.x + 0.5 + Math.sin(ang) * lane) * u;
+      const cy = (ay - view.y + (by - ay) * f + 0.5 - Math.cos(ang) * lane) * u;
       ctx.setTransform(Math.cos(ang), Math.sin(ang), -Math.sin(ang), Math.cos(ang), cx, cy);
       const img = (t.type === 'cargo' ? trucks : cars)[c.res];
       ctx.drawImage(img, -img.width / 2, -img.height / 2);
@@ -123,26 +128,27 @@ const RENDER = (() => {
     ctx.setTransform(1, 0, 0, 1, 0, 0);
   }
 
-  function draw(s, offset, hover, tool, marks = []) {
-    const k = `${s.changed}:${offset}`;
-    if (k !== key) { key = k; drawStill(s, offset); }
+  function draw(s, view, hover, tool, marks = []) {
+    const k = `${s.changed}:${view.x}:${view.y}`;
+    if (k !== key) { key = k; drawStill(s, view); }
     ctx.drawImage(still, 0, 0);
-    drawCars(s, offset);
+    drawCars(s, view);
+    const u = T * dpr;
     for (const [i, label] of marks) { // asal (A) dan tujuan (T) kargo yang sedang dipilih
-      const u = T * dpr, [x, y] = SIM.xy(i);
-      ctx.strokeStyle = '#e11d48'; ctx.lineWidth = 3 * dpr; ctx.strokeRect((x - offset) * u, y * u, u, u);
-      ctx.fillStyle = '#e11d48'; ctx.fillRect((x - offset) * u, (y - 0.5) * u, u * 0.55, u * 0.5);
+      const [x, y] = SIM.xy(i), px = (x - view.x) * u, py = (y - view.y) * u;
+      ctx.strokeStyle = '#e11d48'; ctx.lineWidth = 3 * dpr; ctx.strokeRect(px, py, u, u);
+      ctx.fillStyle = '#e11d48'; ctx.fillRect(px, py - 0.5 * u, u * 0.55, u * 0.5);
       ctx.fillStyle = '#fff'; ctx.font = `700 ${u * 0.4}px system-ui`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.fillText(label, (x - offset + 0.27) * u, (y - 0.25) * u);
+      ctx.fillText(label, px + 0.27 * u, py - 0.25 * u);
     }
     if (hover !== null) {
-      const u = T * dpr, [x, y] = SIM.xy(hover);
+      const [x, y] = SIM.xy(hover);
       ctx.strokeStyle = tool === 'erase' ? '#ef4444' : '#fff'; ctx.lineWidth = 2 * dpr;
-      ctx.strokeRect((x - offset) * u, y * u, u, u);
+      ctx.strokeRect((x - view.x) * u, (y - view.y) * u, u, u);
     }
   }
 
-  function drawMini(s, offset) {
+  function drawMini(s, view) {
     const mini = document.getElementById('mini'), g = mini.getContext('2d'), k = mini.width / CFG.W;
     g.fillStyle = CFG.TERRAIN[0].color; g.fillRect(0, 0, mini.width, mini.height);
     s.terrain.forEach((t, i) => { if (t) { const [x, y] = SIM.xy(i); g.fillStyle = CFG.TERRAIN[t].color; g.fillRect(x * k, y * k, k, k); } });
@@ -150,13 +156,13 @@ const RENDER = (() => {
     s.road.forEach((r, i) => r && dot(i, '#4a5260'));
     for (const h of s.houseAt.values()) dot(h.i, s.cities[h.city].color);
     for (const t of s.towerAt.values()) dot(t.i, (CFG.RES[CFG.BUILDINGS[t.type].res] || { color: '#fff' }).color);
-    g.strokeStyle = '#000'; g.lineWidth = 3; g.strokeRect(offset * k, 1, CFG.VIEW_W * k, mini.height - 2);
+    g.strokeStyle = '#000'; g.lineWidth = 3; g.strokeRect(view.x * k, view.y * k, CFG.VIEW_W * k, CFG.VIEW_H * k);
   }
 
-  const tileAt = (e, offset) => {
+  const tileAt = (e, view) => {
     const r = canvas.getBoundingClientRect();
     const x = Math.floor((e.clientX - r.left) / T), y = Math.floor((e.clientY - r.top) / T);
-    return x >= 0 && y >= 0 && x < CFG.VIEW_W && y < CFG.H ? SIM.idx(x + offset, y) : null;
+    return x >= 0 && y >= 0 && x < CFG.VIEW_W && y < CFG.VIEW_H ? SIM.idx(x + view.x, y + view.y) : null;
   };
 
   return { canvas, resize, draw, drawMini, tileAt };

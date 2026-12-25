@@ -1,6 +1,8 @@
 (() => {
   const $ = (id) => document.getElementById(id);
-  let s = SIM.createState(), offset = 0, tool = 'look', speed = 2, paused = false;
+  const seed = Number(new URLSearchParams(location.search).get('seed')) || undefined;
+  const view = { x: 0, y: 0 };
+  let s = SIM.createState(seed), tool = 'look', speed = 2, paused = false;
   let hover = null, dragging = false, selected = null, picking = null, routeNo = 0, last = performance.now();
   let frames = 0, perfAt = last;
 
@@ -11,7 +13,9 @@
     $('build').value = building ? t : '';
     $('build').classList.toggle('active', building);
   };
-  const jump = (to) => { offset = Math.max(0, Math.min(CFG.W - CFG.VIEW_W, to)); hover = null; };
+  const clamp = (v, max) => Math.max(0, Math.min(max, v));
+  const jump = (x, y) => { view.x = clamp(x, CFG.W - CFG.VIEW_W); view.y = clamp(y, CFG.H - CFG.VIEW_H); hover = null; };
+  const pan = (dx, dy) => jump(view.x + dx * CFG.STEP_X, view.y + dy * CFG.STEP_Y);
 
   const nameOf = (i) => {
     const t = s.towerAt.get(i);
@@ -45,13 +49,13 @@
   const setSpeed = (v) => { speed = Math.max(0, Math.min(CFG.SPEEDS.length - 1, v)); };
 
   RENDER.canvas.addEventListener('pointerdown', (e) => {
-    const i = RENDER.tileAt(e, offset);
+    const i = RENDER.tileAt(e, view);
     if (e.button !== 0 || i === null) return;
     dragging = true; act(i);
   });
   addEventListener('pointerup', () => { dragging = false; });
   RENDER.canvas.addEventListener('pointermove', (e) => {
-    const i = RENDER.tileAt(e, offset);
+    const i = RENDER.tileAt(e, view);
     if (i === hover) return;
     hover = i;
     if (dragging && i !== null && (tool === 'road' || tool === 'erase')) act(i);
@@ -63,11 +67,14 @@
   $('slower').onclick = () => setSpeed(speed - 1);
   $('faster').onclick = () => setSpeed(speed + 1);
   $('full').onclick = () => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen());
-  $('left').onclick = () => jump(offset - CFG.STEP);
-  $('right').onclick = () => jump(offset + CFG.STEP);
+  $('left').onclick = () => pan(-1, 0);
+  $('right').onclick = () => pan(1, 0);
+  $('up').onclick = () => pan(0, -1);
+  $('down').onclick = () => pan(0, 1);
   $('mini').onclick = (e) => {
-    const r = $('mini').getBoundingClientRect(), x = (e.clientX - r.left) / r.width * CFG.W;
-    jump(Math.round((x - CFG.VIEW_W / 2) / CFG.STEP) * CFG.STEP);
+    const r = $('mini').getBoundingClientRect();
+    const x = (e.clientX - r.left) / r.width * CFG.W, y = (e.clientY - r.top) / r.height * CFG.H;
+    jump(Math.round((x - CFG.VIEW_W / 2) / CFG.STEP_X) * CFG.STEP_X, Math.round((y - CFG.VIEW_H / 2) / CFG.STEP_Y) * CFG.STEP_Y);
   };
   $('order-from').onclick = () => pick('from');
   $('order-to').onclick = () => pick('to');
@@ -84,8 +91,11 @@
   document.addEventListener('click', (e) => { if (e.target.tagName === 'BUTTON') e.target.blur(); });
   addEventListener('keydown', (e) => {
     const k = e.key.toLowerCase();
-    if (k === 'arrowleft' || k === 'a') jump(offset - CFG.STEP);
-    else if (k === 'arrowright' || k === 'd') jump(offset + CFG.STEP);
+    if (k.startsWith('arrow')) e.preventDefault();
+    if (k === 'arrowleft' || k === 'a') pan(-1, 0);
+    else if (k === 'arrowright' || k === 'd') pan(1, 0);
+    else if (k === 'arrowup' || k === 'w') pan(0, -1);
+    else if (k === 'arrowdown' || k === 's') pan(0, 1);
     else if (k === ' ') { e.preventDefault(); paused = !paused; }
     else if (k === '-') setSpeed(speed - 1);
     else if (k === '+' || k === '=') setSpeed(speed + 1);
@@ -176,7 +186,7 @@
         `rumah ${mine.length}/${cap.houses} · bangunan ${SIM.buildingsOf(s, c)}/${cap.buildings} · penduduk ${pop} (pekerja ${c.working || 0})${goal}`;
     }).join('<br>');
     info();
-    RENDER.drawMini(s, offset);
+    RENDER.drawMini(s, view);
   }
 
   let hudAt = 0;
@@ -191,13 +201,13 @@
     const picked = s.towerAt.get(selected);
     const route = picked && SIM.kindOf(picked) === 'cargo' ? picked.routes[routeNo] : null;
     const marks = route ? [[route.from, 'A'], [route.to, 'T']].filter(([i]) => s.towerAt.has(i)) : [];
-    RENDER.draw(s, offset, hover, tool, marks);
+    RENDER.draw(s, view, hover, tool, marks);
     if (now - hudAt > 200) { hudAt = now; hud(); }
     frames++;
     if (now - perfAt >= 1000) {
       let cars = 0;
       for (const t of s.towerAt.values()) cars += t.cars.length;
-      $('perf').textContent = `${Math.round(frames * 1000 / (now - perfAt))} fps · ${cars} mobil`;
+      $('perf').textContent = `${Math.round(frames * 1000 / (now - perfAt))} fps · ${cars} mobil · peta #${s.seed}`;
       frames = 0; perfAt = now;
     }
     requestAnimationFrame(frame);
@@ -223,6 +233,9 @@
     }
   }
 
+  // layar pertama menampilkan kota pertama
+  const [hx, hy] = SIM.xy(s.cities[0].center);
+  jump(Math.round((hx - CFG.VIEW_W / 2) / CFG.STEP_X) * CFG.STEP_X, Math.round((hy - CFG.VIEW_H / 2) / CFG.STEP_Y) * CFG.STEP_Y);
   RENDER.resize();
   setTool('look');
   requestAnimationFrame(frame);
