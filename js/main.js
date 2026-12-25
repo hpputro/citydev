@@ -117,11 +117,17 @@
       SIM.refreshTower(s, t);
       const spec = SIM.spec(t), def = CFG.BUILDINGS[t.type], kind = SIM.kindOf(t);
       const stopped = t.idle || (kind === 'cargo' ? SIM.cargoState(s, t) : null);
+      let status = stopped ? '⛔ Berhenti: ' + stopped : '✅ Bekerja';
+      if (kind === 'cargo' && !stopped && !t.cars.some((c) => c.path)) {
+        const empty = SIM.stockOf(s.towerAt.get(t.order.from), t.order.res) <= 0;
+        status = `⏳ Menunggu: ${empty ? 'asal kosong' : 'tujuan penuh'}`;
+      }
       let detail = '';
       if (kind === 'producer') detail = `${CFG.RES[def.res].name} ${Math.floor(t.stock)} / ${spec.cap} (+${spec.rate}/detik)<br>Rumah terjangkau ${t.reach.length}`;
       else if (kind === 'market') detail = Object.entries(CFG.RES).map(([res, r]) => `${r.name} ${Math.floor(SIM.stockOf(t, res))} / ${spec.cap}`).join('<br>') + `<br>Rumah terjangkau ${t.reach.length}`;
+      else detail = `Sudah terkirim: ${t.sent || 0}`;
       text = `<b>${def.name} level ${t.level}</b><br>Pemilik: ${t.owner ? 'Kota ' + t.owner.name : 'belum ada'}<br>` +
-        `${stopped ? '⛔ Berhenti: ' + stopped : '✅ Bekerja'}<br>Terain ${SIM.terrainAt(s, t.i).name} · maks. level ${SIM.maxLevel(s, t)}<br>` +
+        `${status}<br>Terain ${SIM.terrainAt(s, t.i).name} · maks. level ${SIM.maxLevel(s, t)}<br>` +
         `Pekerja ${spec.pop} · Mobil ${t.cars.length} (muatan ${SIM.carLoad(t)})<br>Jangkauan ${SIM.range(t)} petak jalan<br>${detail}`;
     } else if (c) text = `<b>Pusat Kota ${c.name}</b>`;
     else if (!s.road[selected]) text = `<b>${SIM.terrainAt(s, selected).name}</b>`;

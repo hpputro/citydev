@@ -276,6 +276,7 @@
     } else if (car.stage === 1) { // bongkar di tujuan, lalu pulang
       car.to.incoming[car.res] = round(car.to.incoming[car.res] - car.load);
       put(car.to, car.res, car.load);
+      t.sent = round((t.sent || 0) + car.load);
       const end = car.path[car.path.length - 1];
       const home = bfs(s, neighbors(t.i));
       car.to = null; car.stage = 2; car.path = home.d[end] >= 0 ? pathTo(home, end).reverse() : [end];

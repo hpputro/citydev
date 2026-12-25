@@ -4,6 +4,7 @@ const RENDER = (() => {
   const canvas = document.getElementById('map'), ctx = canvas.getContext('2d');
   const still = document.createElement('canvas'), sg = still.getContext('2d');
   const cars = Object.fromEntries(Object.keys(CFG.RES).map((k) => [k, document.createElement('canvas')]));
+  const trucks = Object.fromEntries(Object.keys(CFG.RES).map((k) => [k, document.createElement('canvas')]));
   let T = 30, dpr = 1, key = '';
 
   function resize() {
@@ -17,17 +18,21 @@ const RENDER = (() => {
     key = '';
   }
 
-  // kotak + segitiga putih sebagai depan, menghadap ke kanan; warna menurut barang
+  // kotak + segitiga sebagai depan, menghadap ke kanan; warna kotak menurut barang.
+  // Mobil Kargo lebih besar, berdepan oranye dan bergaris tepi hitam.
   function makeCarSprite() {
-    const u = T * dpr, w = u * 0.55, h = u * 0.32;
+    const u = T * dpr;
     for (const [res, { color }] of Object.entries(CFG.RES)) {
-      const car = cars[res];
-      car.width = Math.ceil(w) + 2; car.height = Math.ceil(h) + 2;
-      const g = car.getContext('2d');
-      g.fillStyle = color;
-      g.fillRect(1, 1, w * 0.65, h);
-      g.fillStyle = '#fff';
-      g.beginPath(); g.moveTo(1 + w * 0.65, 1); g.lineTo(1 + w, 1 + h / 2); g.lineTo(1 + w * 0.65, 1 + h); g.fill();
+      for (const [car, scale, front, edge] of [[cars[res], 1, '#fff', false], [trucks[res], 1.35, '#f97316', true]]) {
+        const w = u * 0.55 * scale, h = u * 0.32 * scale;
+        car.width = Math.ceil(w) + 4; car.height = Math.ceil(h) + 4;
+        const g = car.getContext('2d');
+        g.fillStyle = color;
+        g.fillRect(2, 2, w * 0.65, h);
+        g.fillStyle = front;
+        g.beginPath(); g.moveTo(2 + w * 0.65, 2); g.lineTo(2 + w, 2 + h / 2); g.lineTo(2 + w * 0.65, 2 + h); g.fill();
+        if (edge) { g.strokeStyle = '#000'; g.lineWidth = 1.5 * dpr; g.strokeRect(2, 2, w * 0.65, h); }
+      }
     }
   }
 
@@ -111,7 +116,7 @@ const RENDER = (() => {
       const cx = (x - offset + 0.5 + Math.sin(ang) * lane) * u;
       const cy = (ay + (by - ay) * f + 0.5 - Math.cos(ang) * lane) * u;
       ctx.setTransform(Math.cos(ang), Math.sin(ang), -Math.sin(ang), Math.cos(ang), cx, cy);
-      const img = cars[c.res];
+      const img = (t.type === 'cargo' ? trucks : cars)[c.res];
       ctx.drawImage(img, -img.width / 2, -img.height / 2);
     }
     ctx.setTransform(1, 0, 0, 1, 0, 0);
