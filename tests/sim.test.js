@@ -4,6 +4,16 @@ const CFG = require('../js/config.js');
 const SIM = require('../js/sim.js');
 
 const PRODUCERS = Object.keys(CFG.BUILDINGS).filter((type) => !CFG.BUILDINGS[type].kind);
+// penduduk tambahan di tepi bawah peta (tak terjangkau gedung), supaya pekerja cukup
+const crowd = (s, n) => {
+  s.cities[0].override = { houses: 500, buildings: 60 };
+  for (let k = 0; k < n; k++) {
+    const i = SIM.idx(k % 48, 29 - Math.floor(k / 48));
+    s.houseAt.set(i, { i, city: 0, level: 7, water: 1e9, food: 0, cloth: 0, wood: 0, phone: 0, auto: 0, dry: 0, claim: {}, gone: false, extra: true });
+  }
+  s.houseVersion++;
+  SIM.staff(s);
+};
 const run = (s, days) => { for (let k = 0; k < days * 20; k++) SIM.update(s, 0.05); };
 const SPOT = SIM.idx(19, 16);
 const withTower = () => {
@@ -66,7 +76,7 @@ test('di terain yang cocok naik sampai level 10, biaya berlipat 2', () => {
   const paid = [];
   for (let cash = s.cash; SIM.upgrade(s, t); cash = s.cash) paid.push(cash - s.cash);
   assert.deepEqual(paid, [400, 800, 1600, 3200, 6400, 12800, 25600, 51200, 102400]);
-  assert.deepEqual(SIM.spec(t), { pop: 20, cars: 10, cap: 400, rate: 10 });
+  assert.deepEqual(SIM.spec(t), { pop: 14, cars: 10, cap: 400, rate: 10 });
   assert.equal(t.cars.length, 10);
   assert.equal(SIM.rate(s, t), 16);
 });
@@ -183,6 +193,7 @@ test('enam barang: rumah naik sampai level 7', () => {
   const s = SIM.createState();
   s.cash = 1e6;
   const spots = [[19, 14], [20, 14], [21, 14], [19, 16], [20, 16], [21, 16]];
+  crowd(s, 48);
   PRODUCERS.forEach((type, k) => {
     const i = SIM.idx(...spots[k]);
     onTerrain(s, i, type);
@@ -190,7 +201,7 @@ test('enam barang: rumah naik sampai level 7', () => {
     while (SIM.upgrade(s, s.towerAt.get(i)));
   });
   run(s, 600);
-  assert.ok(SIM.housesOf(s, s.cities[0]).some((h) => h.level === 7));
+  assert.ok(SIM.housesOf(s, s.cities[0]).some((h) => h.level === 7 && !h.extra));
 });
 
 test('mobil membawa 4 + level; konsumsi = kapasitas/100 tiap 7 hari', () => {
@@ -205,11 +216,11 @@ test('mobil membawa 4 + level; konsumsi = kapasitas/100 tiap 7 hari', () => {
   assert.deepEqual([h.water, h.food, h.cloth], [19.7, 9.8, 4.9]);
 });
 
-test('kapasitas rumah naik 1,75 kali dan pekerja mengikuti harga', () => {
+test('kapasitas rumah naik 1,75 kali dan pekerja mengikuti kuadrat harga', () => {
   assert.deepEqual(CFG.CITY_LEVELS.map((l) => l.houses), [10, 18, 31, 54, 94, 164, 287, 503]);
   assert.deepEqual(CFG.CITY_LEVELS.slice(1).map((l) => l.need.houses), [10, 18, 31, 54, 94, 164, 287]);
   const workers = PRODUCERS.map((type) => SIM.spec({ type, level: 2 }).pop);
-  assert.deepEqual(workers, [4, 6, 8, 10, 12, 14]);
+  assert.deepEqual(workers, [3, 6, 11, 17, 24, 33]);
 });
 
 test('kapasitas kelipatan 10, syarat naik level kelipatan 9', () => {
@@ -287,6 +298,7 @@ test('tiap level Kargo menambah satu rute, masing-masing dengan mobilnya', () =>
   const cargo = get('cargo'), farm = SIM.idx(32, 16);
   assert.ok(SIM.build(s, 'farm', farm));
   assert.equal(cargo.routes.length, 1);
+  crowd(s, 4);
   SIM.upgrade(s, cargo);
   assert.equal(cargo.routes.length, 2);
   SIM.setOrder(s, cargo, 'from', at.tower, 0);

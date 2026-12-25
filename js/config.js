@@ -13,8 +13,9 @@ const CFG = {
   TAX_PER_POP: 1,          // kas masuk per penduduk tiap akhir bulan
 
   // Bangunan produksi: semua angka di `base` dikalikan level;
-  // jumlah pekerja = harga dasar / POP_PER_COST × level
+  // jumlah pekerja = (harga / 100) × (harga / 100) × level / 3, dibulatkan ke atas
   POP_PER_COST: 100,
+  POP_DIVISOR: 3,
   BUILDING_MAX: { land: 3, terrain: 10, depot: 7 }, // di Tanah, di terain yang cocok, dan Pasar/Kargo
   // produksi per hari di terain yang cocok = base + level × perLevel; di Tanah = level
   TERRAIN_RATE: { base: 1, perLevel: 1.5 },

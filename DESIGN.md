@@ -19,7 +19,7 @@
 **Bangunan produksi** (level 1–3 di Tanah, 1–10 di terain yang cocok;
 Pasar dan Kargo sampai 7): Menara Air 200 (air), Sawah 300 (pangan), Penenun 400 (sandang),
 Tukang Kayu 500 (papan),
-Pabrik HP 600 (komunikasi), Pabrik Mobil 700 (transportasi). Pekerja harga dasar / 100 × level, mobil = level, kapasitas 40 × level, produksi +level per detik di Tanah dan 1 + 1,5 × level di terain yang cocok,
+Pabrik HP 600 (komunikasi), Pabrik Mobil 700 (transportasi). Pekerja (harga/100)² × level / 3 (dibulatkan ke atas), mobil = level, kapasitas 40 × level, produksi +level per detik di Tanah dan 1 + 1,5 × level di terain yang cocok,
 jangkauan mobil 5 + level petak jalan.
 Biaya naik level dua kali biaya sebelumnya. Bangunan tanpa biaya perawatan; hanya jalan.
 Kas bertambah 1 per penduduk tiap akhir bulan.

@@ -108,7 +108,7 @@
   }
 
   const spec = (t) => ({
-    pop: (CFG.COST[t.type] / CFG.POP_PER_COST) * t.level,
+    pop: Math.ceil((CFG.COST[t.type] / CFG.POP_PER_COST) ** 2 * t.level / CFG.POP_DIVISOR),
     ...Object.fromEntries(Object.entries(CFG.BUILDINGS[t.type].base).map(([k, v]) => [k, v * t.level])),
   });
   // dua kali biaya level sebelumnya, dimulai dari harga bangun
