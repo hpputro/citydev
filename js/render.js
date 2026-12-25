@@ -57,10 +57,6 @@ const RENDER = (() => {
     for (let x = 0; x <= CFG.VIEW_W; x++) { g.moveTo(x * u, 0); g.lineTo(x * u, still.height); }
     for (let y = 0; y <= CFG.VIEW_H; y++) { g.moveTo(0, y * u); g.lineTo(still.width, y * u); }
     g.stroke();
-    // batas antar wilayah
-    g.fillStyle = 'rgba(0,0,0,.35)';
-    g.fillRect(sx(CFG.W / 2) - dpr, 0, 2 * dpr, still.height);
-    g.fillRect(0, sy(CFG.H / 2) - dpr, still.width, 2 * dpr);
 
     for (let y = view.y; y < view.y + CFG.VIEW_H; y++) for (let x = view.x; x < view.x + CFG.VIEW_W; x++) {
       const i = SIM.idx(x, y);

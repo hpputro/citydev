@@ -65,7 +65,7 @@ tujuan (gedung produksi atau Pasar; gedung produksi hanya menerima barang yang d
 - Bangunan tanpa pemilik atau kekurangan pekerja berhenti bekerja.
 - Peta prototipe 96 × 60, empat wilayah, 3 × 3 posisi layar.
 
-**Peta acak:** posisi pusat kota dan jalan awal acak; sungai berkelok dari tiap pojok ke tengah, kadang dengan
+**Peta acak:** posisi pusat kota dan jalan awal acak; sungai berkelok (pendek sampai panjang) dari tiap pojok ke arah tengah, kadang dengan
 laut di pojok. Perairan dan Persawahan ada di semua wilayah (kecil sampai besar); tiap wilayah hanya mendapat
 dua dari Perkebunan, Hutan, Pegunungan, Cekungan, digilir sehingga masing-masing ada di dua wilayah.
 

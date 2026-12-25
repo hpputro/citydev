@@ -43,7 +43,7 @@
       };
       // titik tarik kurva ada di sisi yang berseberangan dengan kota
       const bx = g.above ? int(8, 18) : int(30, 40), by = g.above ? int(22, 28) : int(1, 7);
-      const amp = 1 + rnd() * 2, freq = 1.5 + rnd() * 2, phase = rnd() * 6.3, end = 0.75 + rnd() * 0.25;
+      const amp = 1 + rnd() * 2, freq = 1.5 + rnd() * 2, phase = rnd() * 6.3, end = 0.2 + rnd() * 0.8; // dari sungai pendek sampai ke tengah peta
       const radius = 0.7 + rnd() * 0.8;
       for (let t = 0; t <= end; t += 0.008) {
         const x = 2 * (1 - t) * t * bx + t * t * (RW - 1), y = 2 * (1 - t) * t * by + t * t * (RH - 1);
