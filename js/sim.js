@@ -84,7 +84,7 @@
     if (tool === 'road') {
       s.road[i] = 1; s.cash -= roadCost(s, i); s.roadVersion++;
     } else if (CFG.BUILDINGS[tool]) {
-      s.towerAt.set(i, { i, type: tool, level: 1, stock: 0, store: {}, incoming: {}, order: { from: null, to: null, res: null }, cars: [newCar()], tree: null, key: '', owner: null, idle: null });
+      s.towerAt.set(i, { i, type: tool, level: 1, stock: 0, store: {}, incoming: {}, routes: [newRoute()], cars: [newCar()], tree: null, key: '', owner: null, idle: null });
       s.cash -= CFG.COST[tool];
     } else if (tool === 'erase') {
       if (s.road[i]) { s.road[i] = 0; s.roadVersion++; }
@@ -96,6 +96,7 @@
     return true;
   }
 
+  const newRoute = () => ({ from: null, to: null, res: null });
   const newCar = () => ({ path: null, pos: 0, back: false, house: null, res: null, to: null, from: null, stage: 0 });
   function release(car) {
     if (car.house) car.house.claim[car.res] = false;
@@ -117,6 +118,7 @@
     s.cash -= upgradeCost(t);
     t.level++;
     while (t.cars.length < spec(t).cars) t.cars.push(newCar());
+    while (t.routes.length < t.level) t.routes.push(newRoute()); // hanya dipakai Kargo: satu rute per level
     staff(s);
     s.changed++;
     return true;
@@ -218,30 +220,31 @@
   }
 
   // ---- kargo: ambil di asal, kirim ke tujuan, pulang ----
-  /** Pasang asal ('from') atau tujuan ('to'). Mengembalikan alasan kalau ditolak. */
-  function setOrder(s, t, slot, i) {
+  /** Pasang asal ('from') atau tujuan ('to') pada rute ke-k. Mengembalikan alasan kalau ditolak. */
+  function setOrder(s, t, slot, i, k = 0) {
+    const route = t.routes[k];
     const other = s.towerAt.get(i);
     if (!other || other === t) return 'Pilih gedung lain';
     const kind = kindOf(other);
     if (kind === 'cargo') return 'Pilih gedung produksi atau Pasar';
-    if (i === t.order[slot === 'from' ? 'to' : 'from']) return 'Asal dan tujuan tidak boleh sama';
+    if (i === route[slot === 'from' ? 'to' : 'from']) return 'Asal dan tujuan tidak boleh sama';
     // gedung produksi hanya menyimpan barangnya sendiri
     const res = kind === 'producer' ? CFG.BUILDINGS[other.type].res : null;
-    const pair = s.towerAt.get(t.order[slot === 'from' ? 'to' : 'from']);
+    const pair = s.towerAt.get(route[slot === 'from' ? 'to' : 'from']);
     if (res && pair && kindOf(pair) === 'producer' && CFG.BUILDINGS[pair.type].res !== res) {
       if (slot === 'to') return 'Tujuan harus menyimpan barang yang sama dengan asal';
-      t.order.to = null; // asal diganti barang lain: tujuan lama tidak cocok lagi
+      route.to = null; // asal diganti barang lain: tujuan lama tidak cocok lagi
     }
-    t.order[slot] = i;
-    if (res) t.order.res = res;
+    route[slot] = i;
+    if (res) route.res = res;
     s.changed++;
     return null;
   }
 
   /** Kenapa kargo belum berjalan, atau null. */
-  function cargoState(s, t) {
+  function cargoState(s, t, k = 0) {
     refreshTower(s, t);
-    const { from, to, res } = t.order;
+    const { from, to, res } = t.routes[k];
     const a = s.towerAt.get(from), b = s.towerAt.get(to);
     if (!a) return 'asal belum dipilih';
     if (!b) return 'tujuan belum dipilih';
@@ -254,8 +257,9 @@
   }
 
   function dispatchCargo(s, t, car) {
-    if (t.idle || cargoState(s, t)) return;
-    const { from, to, res } = t.order, a = s.towerAt.get(from), b = s.towerAt.get(to);
+    const k = t.cars.indexOf(car); // mobil ke-k melayani rute ke-k
+    if (t.idle || cargoState(s, t, k)) return;
+    const { from, to, res } = t.routes[k], a = s.towerAt.get(from), b = s.towerAt.get(to);
     const room = spec(b).cap - stockOf(b, res) - (b.incoming[res] || 0);
     const load = round(Math.min(carLoad(t), stockOf(a, res), room));
     if (load <= 0) return; // asal kosong atau tujuan penuh

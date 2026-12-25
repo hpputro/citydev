@@ -1,7 +1,7 @@
 (() => {
   const $ = (id) => document.getElementById(id);
   let s = SIM.createState(), offset = 0, tool = 'look', speed = 2, paused = false;
-  let hover = null, dragging = false, selected = null, picking = null, last = performance.now();
+  let hover = null, dragging = false, selected = null, picking = null, routeNo = 0, last = performance.now();
   let frames = 0, perfAt = last;
 
   const setTool = (t) => {
@@ -27,11 +27,11 @@
   function act(i) {
     if (picking) {
       const t = s.towerAt.get(selected);
-      const no = t ? SIM.setOrder(s, t, picking, i) : null;
+      const no = t ? SIM.setOrder(s, t, picking, i, routeNo) : null;
       if (no) toast(no); else picking = null;
       return;
     }
-    if (tool === 'look') selected = i;
+    if (tool === 'look') { selected = i; routeNo = 0; }
     else if (!SIM.build(s, tool, i) && CFG.BUILDINGS[tool]) toast(SIM.whyNot(s, tool, i));
   }
 
@@ -75,9 +75,10 @@
     Object.entries(CFG.RES).map(([k, r]) => `<option value="${k}">${r.name}</option>`).join('');
   $('order-res').onchange = () => {
     const t = s.towerAt.get(selected);
-    if (t) t.order.res = $('order-res').value;
+    if (t) t.routes[routeNo].res = $('order-res').value;
     $('order-res').blur();
   };
+  $('order-route').onchange = () => { routeNo = Number($('order-route').value); picking = null; $('order-route').blur(); };
   $('upgrade').onclick = () => { const t = s.towerAt.get(selected); if (t) SIM.upgrade(s, t); };
   // fokus tombol dilepas supaya Spasi selalu berarti pause
   document.addEventListener('click', (e) => { if (e.target.tagName === 'BUTTON') e.target.blur(); });
@@ -116,10 +117,11 @@
     else if (t) {
       SIM.refreshTower(s, t);
       const spec = SIM.spec(t), def = CFG.BUILDINGS[t.type], kind = SIM.kindOf(t);
-      const stopped = t.idle || (kind === 'cargo' ? SIM.cargoState(s, t) : null);
+      const route = kind === 'cargo' ? t.routes[routeNo] : null;
+      const stopped = t.idle || (route ? SIM.cargoState(s, t, routeNo) : null);
       let status = stopped ? '⛔ Berhenti: ' + stopped : '✅ Bekerja';
-      if (kind === 'cargo' && !stopped && !t.cars.some((c) => c.path)) {
-        const empty = SIM.stockOf(s.towerAt.get(t.order.from), t.order.res) <= 0;
+      if (route && !stopped && !t.cars[routeNo].path) {
+        const empty = SIM.stockOf(s.towerAt.get(route.from), route.res) <= 0;
         status = `⏳ Menunggu: ${empty ? 'asal kosong' : 'tujuan penuh'}`;
       }
       let detail = '';
@@ -136,9 +138,15 @@
     const cargo = t && SIM.kindOf(t) === 'cargo';
     $('orders').hidden = !cargo;
     if (cargo) {
-      $('order-from').textContent = `📥 Ambil dari: ${nameOf(t.order.from)}`;
-      $('order-to').textContent = `📤 Kirim ke: ${nameOf(t.order.to)}`;
-      if (document.activeElement !== $('order-res')) $('order-res').value = t.order.res || '';
+      const route = t.routes[routeNo];
+      $('order-from').textContent = `📥 Ambil dari: ${nameOf(route.from)}`;
+      $('order-to').textContent = `📤 Kirim ke: ${nameOf(route.to)}`;
+      if (document.activeElement !== $('order-res')) $('order-res').value = route.res || '';
+      if (document.activeElement !== $('order-route')) {
+        $('order-route').innerHTML = t.routes.map((r, k) =>
+          `<option value="${k}">Rute ${k + 1}${r.res ? ' · ' + CFG.RES[r.res].name : ' · kosong'}</option>`).join('');
+        $('order-route').value = routeNo;
+      }
     }
     const upgradable = t && t.level < SIM.maxLevel(s, t);
     $('upgrade').hidden = !upgradable;
@@ -180,8 +188,9 @@
       const mult = CFG.SPEEDS[speed], steps = Math.ceil(mult);
       for (let k = 0; k < steps; k++) SIM.update(s, dt * mult / steps / CFG.DAY_SECONDS);
     }
-    const order = s.towerAt.get(selected)?.order;
-    const marks = order ? [[order.from, 'A'], [order.to, 'T']].filter(([i]) => s.towerAt.has(i)) : [];
+    const picked = s.towerAt.get(selected);
+    const route = picked && SIM.kindOf(picked) === 'cargo' ? picked.routes[routeNo] : null;
+    const marks = route ? [[route.from, 'A'], [route.to, 'T']].filter(([i]) => s.towerAt.has(i)) : [];
     RENDER.draw(s, offset, hover, tool, marks);
     if (now - hudAt > 200) { hudAt = now; hud(); }
     frames++;

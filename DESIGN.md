@@ -36,7 +36,7 @@ Rumah hanya tumbuh di Tanah. Jalan bisa melewati semua terain; di Perairan jadi 
 Tiap wilayah punya keenam terain; Barat lebih luas hutannya, Timur lebih luas cekungannya.
 
 **Pasar (300):** menyimpan semua barang (kapasitas 10 × level per jenis), mengantar ke rumah; mobil = level,
-jangkauan selalu 5. **Kargo (400):** mobil = level, muatan 4 + level; asal dan
+jangkauan selalu 5. **Kargo (400):** satu rute per level (mobil = level), muatan 4 + level; asal dan
 tujuan (gedung produksi atau Pasar; gedung produksi hanya menerima barang yang dihasilkannya) harus dalam 5 × level petak jalan dari Kargo. Keduanya hanya di Tanah, sampai level 7.
 
 | Rumah | Level 1 | Level 2 | Level 3 | Level 4 | Level 5 | Level 6 | Level 7 |
@@ -52,14 +52,14 @@ tujuan (gedung produksi atau Pasar; gedung produksi hanya menerima barang yang d
 
 | Balai Kota | Kapasitas rumah | Kapasitas bangunan | Syarat mencapai level ini |
 |---|---|---|---|
-| 1 Kampung | 10 | 5 | - |
-| 2 Desa | 18 | 10 | 10 rumah |
-| 3 Distrik | 31 | 15 | 18 rumah, minimal 10 level 2 |
-| 4 Kota Praja | 54 | 20 | 31 rumah, minimal 10 level 3 |
-| 5 Kotamadya | 94 | 25 | 54 rumah, minimal 10 level 4 |
-| 6 Metropolitan | 164 | 30 | 94 rumah, minimal 10 level 5 |
-| 7 Megapolitan | 287 | 35 | 164 rumah, minimal 10 level 6 |
-| 8 Kota Kapital (hanya satu kota) | 503 | 40 | 287 rumah, minimal 10 level 7 |
+| 1 Kampung | 10 | 6 | - |
+| 2 Desa | 18 | 12 | 10 rumah |
+| 3 Distrik | 31 | 18 | 18 rumah, minimal 10 level 2 |
+| 4 Kota Praja | 54 | 24 | 31 rumah, minimal 10 level 3 |
+| 5 Kotamadya | 94 | 30 | 54 rumah, minimal 10 level 4 |
+| 6 Metropolitan | 164 | 36 | 94 rumah, minimal 10 level 5 |
+| 7 Megapolitan | 287 | 42 | 164 rumah, minimal 10 level 6 |
+| 8 Kota Kapital (hanya satu kota) | 503 | 48 | 287 rumah, minimal 10 level 7 |
 
 - Level rumah dan kota tidak turun. Kapasitas mobil 4 + level bangunan; hanya mengambil sebanyak kekurangan rumah. Jalan tidak dihitung sebagai bangunan.
 - Bangunan tanpa pemilik atau kekurangan pekerja berhenti bekerja.
