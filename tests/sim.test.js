@@ -302,3 +302,57 @@ test('tiap level Kargo menambah satu rute, masing-masing dengan mobilnya', () =>
 test('kapasitas gedung kota = 5 x level + level', () => {
   assert.deepEqual(CFG.CITY_LEVELS.map((l) => l.buildings), [6, 12, 18, 24, 30, 36, 42, 48]);
 });
+
+// mobil buatan yang menempuh ruas lurus di baris 15
+const lane = (xs) => xs.map((x) => SIM.idx(x, 15));
+const trafficState = (cars) => {
+  const s = SIM.createState();
+  const home = SIM.idx(0, 0);
+  const tower = { i: home, type: 'tower', level: 1, stock: 0, cars: [], routes: [], key: '', tree: null, reach: [], idle: 'uji' };
+  s.towerAt.set(home, tower);
+  SIM.refreshTower(s, tower); // menghitung rute menarik semua mobil, jadi mobil buatan dipasang sesudahnya
+  tower.cars = cars;
+  return s;
+};
+// pos sengaja pecahan supaya terlihat apakah mobil benar-benar bergerak
+const car = (path, pos) => ({ path, pos, wait: 0, push: 0, back: false, house: null, res: 'water', load: 0 });
+const drive = (s, days, speed = CFG.CAR_SPEED) => {
+  const normal = CFG.CAR_SPEED;
+  CFG.CAR_SPEED = speed;
+  SIM.update(s, days);
+  CFG.CAR_SPEED = normal;
+};
+
+test('mobil sejalur antre dan tidak saling menumpuk', () => {
+  const path = lane([20, 21, 22, 23, 24, 25, 26]);
+  const slow = car(path, 2), fast = car(path, 1.2);
+  const s = trafficState([slow, fast]);
+  // hanya mobil depan yang dibuat diam
+  Object.defineProperty(slow, 'pos', { get: () => 2, set: () => {} });
+  drive(s, 0.5);
+  assert.equal(fast.pos, 2 - CFG.CAR_GAP);
+
+  const front = car(path, 0), back = car(path, 0);
+  const s2 = trafficState([front, back]);
+  drive(s2, 0.25);
+  assert.ok(front.pos > 0 && front.pos - back.pos >= CFG.CAR_GAP - 1e-9);
+});
+
+test('lajur berlawanan tidak saling menghalangi', () => {
+  const path = lane([20, 21, 22, 23]);
+  const going = car(path, 1), coming = { ...car(path, 2), back: true };
+  drive(trafficState([going, coming]), 0.5);
+  assert.equal(going.pos, 3);
+});
+
+test('mobil yang terkunci macet akhirnya lewat juga', () => {
+  const path = lane([20, 21, 22, 23, 24]);
+  const blocker = car(path, 2), stuck = car(path, 1.35);
+  const s = trafficState([blocker, stuck]);
+  Object.defineProperty(blocker, 'pos', { get: () => 2, set: () => {} });
+  Object.defineProperty(blocker, 'back', { get: () => false, set: () => {} });
+  for (let k = 0; k < CFG.JAM_LIMIT - 1; k++) drive(s, 1);
+  assert.ok(Math.abs(stuck.pos - 1.35) < 1e-9, 'masih antre');
+  for (let k = 0; k < 4; k++) drive(s, 1);
+  assert.ok(stuck.pos > 2 || stuck.back || !stuck.path);
+});

@@ -67,6 +67,8 @@ tujuan (gedung produksi atau Pasar; gedung produksi hanya menerima barang yang d
 
 Konsumsi: tiap 7 hari, tiap barang di rumah berkurang sebanyak kapasitasnya / 50.
 
+Mobil sejalur antre (tidak menumpuk); yang macet lebih dari 6 hari memaksa lewat.
+
 ## Menyusul
 
 

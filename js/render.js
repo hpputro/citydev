@@ -103,6 +103,7 @@ const RENDER = (() => {
     const u = T * dpr;
     for (const t of s.towerAt.values()) for (const c of t.cars) {
       if (!c.path || c.path.length === 0) continue;
+      if (c.wait > 0 && SIM.progress(c) <= 0) continue; // masih di halaman gedung, menunggu jalan kosong
       const end = c.path.length - 1;
       const a = Math.min(end, Math.floor(c.pos)), b = Math.min(end, a + 1), f = c.pos - a;
       let [ax, ay] = SIM.xy(c.path[a]), [bx, by] = SIM.xy(c.path[b]);

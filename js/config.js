@@ -58,6 +58,8 @@ const CFG = {
   },
   RANGE_BASE: 5,           // jangkauan mobil = 5 + level bangunan, dihitung sepanjang jalan
   CAR_SPEED: 4,            // petak per hari; 1 petak/detik pada kecepatan 1 (0,25×)
+  CAR_GAP: 0.65,           // jarak minimal antar mobil sejalur (petak); lebih kecil dari 1
+  JAM_LIMIT: 6,            // setelah macet sekian hari, mobil memaksa lewat supaya tidak terkunci selamanya
   CAR_LOAD_BASE: 4,        // kapasitas mobil = 4 + level bangunannya
 
   // menurut level rumah

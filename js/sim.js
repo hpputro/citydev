@@ -97,7 +97,7 @@
   }
 
   const newRoute = () => ({ from: null, to: null, res: null });
-  const newCar = () => ({ path: null, pos: 0, back: false, house: null, res: null, to: null, from: null, stage: 0 });
+  const newCar = () => ({ path: null, pos: 0, wait: 0, push: 0, back: false, house: null, res: null, to: null, from: null, stage: 0 });
   function release(car) {
     if (car.house) car.house.claim[car.res] = false;
     if (car.to) { // muatan kargo yang batal sampai dikembalikan ke asalnya
@@ -209,7 +209,7 @@
     best.house.claim[res] = true;
     if (market) t.store[res] = round(t.store[res] - load);
     else t.stock = round(t.stock - load);
-    Object.assign(car, { house: best.house, res, load, path: pathTo(t.tree, best.stop), pos: 0, back: false });
+    Object.assign(car, { house: best.house, res, load, path: pathTo(t.tree, best.stop), pos: 0, wait: 0, push: 0, back: false });
   }
 
   /** Petak jalan di samping gedung `i` yang paling dekat dalam pohon rute, atau -1. */
@@ -268,13 +268,63 @@
     if (kindOf(a) === 'market') a.store[res] = round(a.store[res] - load);
     else a.stock = round(a.stock - load);
     b.incoming[res] = round((b.incoming[res] || 0) + load);
-    Object.assign(car, { res, load, from: a, to: b, stage: 0, pos: 0, path: pathTo(t.tree, src), next: pathTo(across, dst) });
+    Object.assign(car, { res, load, from: a, to: b, stage: 0, pos: 0, wait: 0, push: 0, path: pathTo(t.tree, src), next: pathTo(across, dst) });
   }
 
-  function moveCargo(s, t, car, days) {
-    car.pos += CFG.CAR_SPEED * days;
-    if (car.pos < car.path.length - 1) return;
-    car.pos = 0;
+  // ---- lalu lintas: mobil sejalur antre, tidak saling menumpuk ----
+  /** Jarak yang sudah ditempuh mobil pada perjalanan yang sedang dijalani (pulang dihitung terbalik). */
+  const progress = (car) => (car.back ? car.path.length - 1 - car.pos : car.pos);
+  const tileOn = (car, k) => car.path[car.back ? car.path.length - 1 - k : k];
+  /** Lajur = petak asal + arah, jadi arah berlawanan tidak saling menghalangi. */
+  function laneOf(car, k) {
+    const from = tileOn(car, k), d = tileOn(car, k + 1) - from;
+    return from * 4 + (d === -W ? 0 : d === 1 ? 1 : d === W ? 2 : 3);
+  }
+  const onRoad = (car) => car.path && progress(car) > 0 && progress(car) < car.path.length - 1;
+
+  function enter(traffic, car) {
+    if (!onRoad(car)) return;
+    const lane = laneOf(car, Math.floor(progress(car)));
+    if (!traffic.has(lane)) traffic.set(lane, []);
+    traffic.get(lane).push(car);
+  }
+  function leave(traffic, car) {
+    if (!onRoad(car)) return;
+    const list = traffic.get(laneOf(car, Math.floor(progress(car))));
+    const k = list ? list.indexOf(car) : -1;
+    if (k >= 0) list.splice(k, 1);
+  }
+
+  /** Majukan satu mobil sejauh yang diizinkan mobil di depannya. true kalau sudah sampai ujung. */
+  function drive(traffic, car, days) {
+    const end = car.path.length - 1;
+    if (end <= 0) return true;
+    const u = progress(car), k = Math.min(end - 1, Math.floor(u));
+    let target = Math.min(end, u + CFG.CAR_SPEED * days);
+    if (car.wait > CFG.JAM_LIMIT) { car.push = u + 1; car.wait = 0; }
+    if (!(car.push > u)) {
+      let limit = target;
+      // cukup lihat ruas ini dan ruas berikutnya karena CAR_GAP < 1
+      for (const ahead of [k, k + 1]) {
+        if (ahead >= end) break;
+        for (const other of traffic.get(laneOf(car, ahead)) || []) {
+          if (other === car) continue;
+          const o = progress(other), at = ahead + (o - Math.floor(o));
+          if (at > u + 1e-9) limit = Math.min(limit, at - CFG.CAR_GAP);
+        }
+      }
+      target = Math.max(u, limit);
+    }
+    car.wait = target - u > 1e-9 ? 0 : (car.wait || 0) + days;
+    leave(traffic, car);
+    car.pos = car.back ? end - target : target;
+    enter(traffic, car);
+    return target >= end;
+  }
+
+  function moveCargo(s, t, car, days, traffic) {
+    if (!drive(traffic, car, days)) return;
+    car.pos = 0; car.push = 0;
     if (car.stage === 0) { // muat di asal
       car.stage = 1; car.path = car.next;
     } else if (car.stage === 1) { // bongkar di tujuan, lalu pulang
@@ -301,27 +351,23 @@
   }
 
   function moveCars(s, days) {
+    for (const t of s.towerAt.values()) refreshTower(s, t);
+    const traffic = new Map();
+    for (const t of s.towerAt.values()) for (const car of t.cars) enter(traffic, car);
     for (const t of s.towerAt.values()) {
-      refreshTower(s, t);
       for (const car of t.cars) {
         if (kindOf(t) === 'cargo') {
           if (!car.path) dispatchCargo(s, t, car);
-          else moveCargo(s, t, car, days);
+          else moveCargo(s, t, car, days, traffic);
           continue;
         }
         if (!car.path) { dispatch(t, car); continue; }
-        const end = car.path.length - 1;
+        if (!drive(traffic, car, days)) continue;
         if (!car.back) {
-          car.pos += CFG.CAR_SPEED * days;
-          if (car.pos >= end) {
-            const h = car.house;
-            if (h && !h.gone) deliver(h, car.res, car.load);
-            car.house = null; car.pos = end; car.back = true; s.changed++;
-          }
-        } else {
-          car.pos -= CFG.CAR_SPEED * days;
-          if (car.pos <= 0) release(car);
-        }
+          const h = car.house;
+          if (h && !h.gone) deliver(h, car.res, car.load);
+          car.house = null; car.back = true; s.changed++;
+        } else release(car);
       }
     }
   }
@@ -399,6 +445,6 @@
     while (s.clock >= 1) { s.clock -= 1; newDay(s); }
   }
 
-  const api = { idx, xy, neighbors, staff, kindOf, stockOf, setOrder, cargoState, needs, terrainAt, terrainIndex, roadCost, maxLevel, createState, build, whyNot, upgrade, upgradeCost, spec, range, carLoad, capacity, population, buildingsOf, staff, update, newDay, growHouse, ownerOf, housesOf, refreshTower };
+  const api = { idx, xy, neighbors, progress, laneOf, staff, kindOf, stockOf, setOrder, cargoState, needs, terrainAt, terrainIndex, roadCost, maxLevel, createState, build, whyNot, upgrade, upgradeCost, spec, range, carLoad, capacity, population, buildingsOf, staff, update, newDay, growHouse, ownerOf, housesOf, refreshTower };
   if (typeof module !== 'undefined') module.exports = api; else root.SIM = api;
 })(this);
