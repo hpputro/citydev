@@ -40,11 +40,11 @@
   }
   const terrainAt = (s, i) => CFG.TERRAIN[s.terrain[i]];
   const roadCost = (s, i) => (terrainAt(s, i).id === 'water' ? CFG.COST.bridge : CFG.COST.road);
-  // gedung tanpa terain khusus (Pasar, Kargo) tidak dibatasi di Tanah
-  const maxLevel = (s, t) => {
-    const { terrain } = CFG.BUILDINGS[t.type];
-    return !terrain || terrainAt(s, t.i).id === terrain ? CFG.BUILDING_MAX.terrain : CFG.BUILDING_MAX.land;
-  };
+  const onTerrain = (s, t) => terrainAt(s, t.i).id === CFG.BUILDINGS[t.type].terrain;
+  // gedung tanpa terain khusus (Pasar, Kargo) punya batasnya sendiri
+  const maxLevel = (s, t) => (!CFG.BUILDINGS[t.type].terrain ? CFG.BUILDING_MAX.depot
+    : onTerrain(s, t) ? CFG.BUILDING_MAX.terrain : CFG.BUILDING_MAX.land);
+  const rate = (s, t) => (onTerrain(s, t) ? CFG.TERRAIN_RATE.base + CFG.TERRAIN_RATE.perLevel * t.level : spec(t).rate);
 
   function createState() {
     const s = {
@@ -432,7 +432,7 @@
     for (const c of s.cities) updateCityLevel(s, c);
     staff(s);
     for (const t of s.towerAt.values()) {
-      if (!t.idle && kindOf(t) === 'producer') put(t, CFG.BUILDINGS[t.type].res, spec(t).rate);
+      if (!t.idle && kindOf(t) === 'producer') put(t, CFG.BUILDINGS[t.type].res, rate(s, t));
     }
     if (s.day % CFG.MONTH === 0) monthly(s);
     s.changed++;
@@ -445,6 +445,6 @@
     while (s.clock >= 1) { s.clock -= 1; newDay(s); }
   }
 
-  const api = { idx, xy, neighbors, progress, laneOf, staff, kindOf, stockOf, setOrder, cargoState, needs, terrainAt, terrainIndex, roadCost, maxLevel, createState, build, whyNot, upgrade, upgradeCost, spec, range, carLoad, capacity, population, buildingsOf, staff, update, newDay, growHouse, ownerOf, housesOf, refreshTower };
+  const api = { idx, xy, neighbors, rate, progress, laneOf, staff, kindOf, stockOf, setOrder, cargoState, needs, terrainAt, terrainIndex, roadCost, maxLevel, createState, build, whyNot, upgrade, upgradeCost, spec, range, carLoad, capacity, population, buildingsOf, staff, update, newDay, growHouse, ownerOf, housesOf, refreshTower };
   if (typeof module !== 'undefined') module.exports = api; else root.SIM = api;
 })(this);

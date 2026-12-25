@@ -58,16 +58,17 @@ test('kota mencapai level 3 dengan menara yang cukup', () => {
 // ubah terain petak gedung supaya bisa naik sampai level 7
 const onTerrain = (s, i, type) => { s.terrain[i] = SIM.terrainIndex(CFG.BUILDINGS[type].terrain); };
 
-test('di terain yang cocok naik sampai level 7, biaya berlipat 2', () => {
+test('di terain yang cocok naik sampai level 10, biaya berlipat 2', () => {
   const [s, t] = withTower();
   assert.equal(CFG.START_CASH - s.cash, 200);
   onTerrain(s, t.i, 'tower');
-  s.cash = 100000;
+  s.cash = 1e6;
   const paid = [];
   for (let cash = s.cash; SIM.upgrade(s, t); cash = s.cash) paid.push(cash - s.cash);
-  assert.deepEqual(paid, [400, 800, 1600, 3200, 6400, 12800]);
-  assert.deepEqual(SIM.spec(t), { pop: 14, cars: 7, cap: 280, rate: 7 });
-  assert.equal(t.cars.length, 7);
+  assert.deepEqual(paid, [400, 800, 1600, 3200, 6400, 12800, 25600, 51200, 102400]);
+  assert.deepEqual(SIM.spec(t), { pop: 20, cars: 10, cap: 400, rate: 10 });
+  assert.equal(t.cars.length, 10);
+  assert.equal(SIM.rate(s, t), 16);
 });
 
 test('di Tanah mentok level 3', () => {
@@ -355,4 +356,14 @@ test('mobil yang terkunci macet akhirnya lewat juga', () => {
   assert.ok(Math.abs(stuck.pos - 1.35) < 1e-9, 'masih antre');
   for (let k = 0; k < 4; k++) drive(s, 1);
   assert.ok(stuck.pos > 2 || stuck.back || !stuck.path);
+});
+
+test('produksi di terain cocok = 1 + 1,5 x level, di Tanah = level', () => {
+  const [s, t] = withTower();
+  assert.equal(SIM.rate(s, t), 1);
+  onTerrain(s, t.i, 'tower');
+  assert.equal(SIM.rate(s, t), 2.5);
+  t.cars.length = 0; // tanpa mobil, seluruh produksi tertinggal di stok
+  run(s, 2);
+  assert.equal(t.stock, 5);
 });

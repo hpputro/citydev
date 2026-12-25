@@ -15,7 +15,9 @@ const CFG = {
   // Bangunan produksi: semua angka di `base` dikalikan level;
   // jumlah pekerja = harga dasar / POP_PER_COST × level
   POP_PER_COST: 100,
-  BUILDING_MAX: { land: 3, terrain: 7 }, // level tertinggi di Tanah dan di terain yang cocok
+  BUILDING_MAX: { land: 3, terrain: 10, depot: 7 }, // di Tanah, di terain yang cocok, dan Pasar/Kargo
+  // produksi per hari di terain yang cocok = base + level × perLevel; di Tanah = level
+  TERRAIN_RATE: { base: 1, perLevel: 1.5 },
   BUILDINGS: {
     tower: { terrain: 'water', name: 'Menara Air', icon: '💧', res: 'water', base: { cars: 1, cap: 40, rate: 1 } },
     farm: { terrain: 'paddy', name: 'Ladang', icon: '🌾', res: 'food', base: { cars: 1, cap: 40, rate: 1 } },

@@ -125,7 +125,7 @@
         status = `⏳ Menunggu: ${empty ? 'asal kosong' : 'tujuan penuh'}`;
       }
       let detail = '';
-      if (kind === 'producer') detail = `${CFG.RES[def.res].name} ${Math.floor(t.stock)} / ${spec.cap} (+${spec.rate}/detik)<br>Rumah terjangkau ${t.reach.length}`;
+      if (kind === 'producer') detail = `${CFG.RES[def.res].name} ${Math.floor(t.stock)} / ${spec.cap} (+${SIM.rate(s, t)}/detik)<br>Rumah terjangkau ${t.reach.length}`;
       else if (kind === 'market') detail = Object.entries(CFG.RES).map(([res, r]) => `${r.name} ${Math.floor(SIM.stockOf(t, res))} / ${spec.cap}`).join('<br>') + `<br>Rumah terjangkau ${t.reach.length}`;
       else detail = `Sudah terkirim: ${t.sent || 0}`;
       text = `<b>${def.name} level ${t.level}</b><br>Pemilik: ${t.owner ? 'Kota ' + t.owner.name : 'belum ada'}<br>` +
